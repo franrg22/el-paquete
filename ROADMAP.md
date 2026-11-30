@@ -1,0 +1,254 @@
+# EL PAQUETE — Roadmap de desarrollo
+
+> *"El mundo se acaba. Tu turno, no."*
+
+Juego 3D cooperativo (1-4 jugadores) en **Godot 4**, roguelite de aventura con físicas caóticas.
+Los jugadores son repartidores de **Envíos Rayo S.L.** que deben llevar un paquete enorme y frágil
+a través de un mundo que se está destruyendo, hasta el **Sr. Gómez, Último Refugio, Fin del Mapa**.
+Si morís todos o el paquete explota, se vuelve a empezar desde el almacén.
+
+---
+
+## Instrucciones para Claude Code
+
+- Trabaja **una versión cada vez**, en orden. No empieces la siguiente hasta que se cumplan
+  todos los puntos de "Hecho cuando" de la actual.
+- Al terminar una versión, marca sus casillas `[x]` en este archivo y resume qué se ha hecho.
+- No implementes cosas de versiones futuras aunque parezca fácil ("Fuera de alcance" es una regla).
+- Usa **GDScript con tipado estático** (`var velocidad: float = 5.0`).
+- Motor de físicas: **Jolt** (Project Settings → Physics → 3D → Physics Engine).
+- Placeholders permitidos: cápsulas, cajas y colores planos. El arte llega al final.
+- Todo valor ajustable (velocidad, fuerza, vida del paquete...) va en `@export` para tocarlo desde el editor.
+- **Pensar en multijugador desde el principio:** la lógica de juego importante (paquete, daño,
+  victoria, derrota) la decide el **servidor/host**, los clientes solo envían input.
+
+### Estructura de carpetas
+```
+res://
+├── scenes/
+│   ├── player/        # Jugador
+│   ├── package/       # Paquete y tipos de paquete
+│   ├── levels/        # Niveles sueltos (tramos)
+│   ├── zones/         # Agrupaciones de niveles por zona
+│   ├── hazards/       # Peligros reutilizables
+│   ├── ui/            # Menús y HUD
+│   └── main/          # Escena principal, almacén, gasolinera
+├── scripts/
+│   ├── autoload/      # GameManager, NetworkManager, SaveManager, RunManager
+│   └── ...
+├── assets/            # Modelos, sonidos, texturas
+└── ROADMAP.md
+```
+
+---
+
+## v1 — Proyecto base y repartidor
+
+**Objetivo:** un personaje que se mueve bien en 3D.
+
+- [x] Proyecto Godot 4 con Jolt activado y la estructura de carpetas creada
+- [x] Escena `Player` (`CharacterBody3D`) con cápsula placeholder y "gorra" para ver hacia dónde mira
+- [x] Andar, correr (con stamina), saltar, con algo de inercia (no movimiento robótico)
+- [x] Cámara en tercera persona con ratón/mando (`SpringArm3D` para que no atraviese paredes)
+- [x] Input Map: `move_*`, `jump`, `sprint`, `grab`, `interact` (teclado + mando)
+- [x] Escena de pruebas `TestLevel` con suelo, rampas, escalones y cajas físicas
+
+**Hecho cuando:** se puede pasear por el nivel de pruebas y el movimiento se siente bien.
+**Fuera de alcance:** paquete, multijugador, UI.
+
+> ✅ **v1 completada (2026-11-30).** Resumen:
+> - Proyecto Godot 4.7 con **Jolt**, interpolación de físicas y capas de colisión con nombre
+>   (`world`, `player`, `props`, `package`).
+> - `scenes/player/player.tscn` + `scripts/player/player.gd`: aceleración/frenada con inercia,
+>   giro ágil al cambiar de sentido, sprint con stamina (se agota y hay que recuperar 35 para volver
+>   a correr), salto con altura y tiempos configurables, *coyote time*, *jump buffer*, salto variable,
+>   subida automática de escalones (hasta 42 cm), empuje de objetos físicos según su masa.
+>   Feedback: squash & stretch, inclinación al correr, barra de stamina flotante, pasos/salto/aterrizaje con sonido.
+>   La entrada está aislada en `_gather_input()` y `is_local` para preparar la v4.
+> - `scripts/player/camera_rig.gd`: tercera persona con `SpringArm3D`, ratón y stick derecho,
+>   suavizado distinto en horizontal y vertical, FOV que se abre al esprintar.
+> - Input Map completo (teclado + ratón + mando): `move_*`, `look_*`, `jump`, `sprint`, `grab`, `interact`.
+> - `scenes/levels/test_level.tscn`: rampas 15°/30°/44°/55°, escaleras de 20/35/50 cm, parkour de saltos,
+>   túnel y columnas para la cámara, cajas de 4/15/60 kg, pirámide, barriles y pelotas.
+> - Test automático `tools/tests/test_movement.gd` (18 comprobaciones, todas OK).
+
+---
+
+## v2 — El paquete (cargar en solitario)
+
+**Objetivo:** coger, llevar y soltar el paquete con física.
+
+- [ ] Escena `Package` (`RigidBody3D`, caja grande ~1.2 m) con masa configurable
+- [ ] Puntos de agarre (`Marker3D`) en los lados del paquete
+- [ ] Al pulsar `grab` cerca de un punto de agarre, el jugador lo sujeta
+- [ ] Sujeción **basada en fuerzas** (muelle hacia la posición de las manos), NO reparentando el nodo.
+      Así el paquete se balancea, choca y se puede caer de forma natural
+- [ ] El jugador va más lento cargando; si el paquete se engancha muy lejos, se suelta solo
+- [ ] Soltar con `grab` otra vez; lanzar suave con `interact`
+
+**Hecho cuando:** un jugador puede llevar el paquete por el nivel de pruebas, y al soltarlo o
+chocar se comporta de forma física y divertida.
+**Fuera de alcance:** daño al paquete, varios jugadores.
+
+---
+
+## v3 — Integridad, derrota y reinicio
+
+**Objetivo:** el paquete se puede romper y la partida se puede perder.
+
+- [ ] `Package` tiene `integrity` (0-100) y señal `integrity_changed`
+- [ ] Daño por impactos según la velocidad del choque (umbral mínimo para que roces leves no cuenten)
+- [ ] Daño por caídas al vacío (zona de muerte) = explosión directa
+- [ ] Al llegar a 0: explosión (partículas placeholder + sonido) y señal `package_destroyed`
+- [ ] Jugador con muerte por caída al vacío
+- [ ] `GameManager` (autoload): escucha derrota → pantalla "¡DESPEDIDOS!" → reiniciar
+- [ ] HUD mínimo: barra de integridad del paquete
+
+**Hecho cuando:** se puede romper el paquete a golpes o tirarlo al vacío y la partida se reinicia.
+**Fuera de alcance:** multijugador, meta-progresión.
+
+---
+
+## v4 — Multijugador online (2-4 jugadores)
+
+**Objetivo:** jugar con amigos. Se hace pronto porque añadirlo tarde obliga a rehacer medio juego.
+
+- [ ] `NetworkManager` (autoload) con `ENetMultiplayerPeer`: crear partida (host) y unirse por IP
+- [ ] Menú principal simple: Jugar solo / Crear partida / Unirse
+- [ ] Spawn de un `Player` por cada conectado (`MultiplayerSpawner`)
+- [ ] Sincronizar jugadores (`MultiplayerSynchronizer`); cada uno controla solo el suyo
+- [ ] El **paquete lo simula el host**; los clientes lo ven interpolado
+- [ ] Agarrar/soltar se pide al host por RPC; el host valida
+- [ ] Daño, derrota y reinicio decididos por el host y comunicados a todos
+- [ ] Color distinto por jugador
+- [ ] Para probar: lanzar varias instancias desde el editor (Debug → Run Multiple Instances)
+
+**Hecho cuando:** 2 jugadores en red local pueden moverse, uno puede llevar el paquete,
+romperlo, y ambos ven lo mismo y reinician juntos.
+**Fuera de alcance:** Steam, cargar entre varios.
+
+---
+
+## v5 — Cargar entre varios (el corazón del juego)
+
+**Objetivo:** el paquete necesita trabajo en equipo.
+
+- [ ] Varios jugadores pueden agarrar el paquete a la vez (cada uno su punto de agarre)
+- [ ] `@export var required_carriers: int` — con menos portadores, el paquete arrastra por el suelo
+      y se mueve muy lento (y se daña poco a poco)
+- [ ] Las fuerzas de cada portador se suman: si tiran en direcciones opuestas, el paquete gira/se tambalea
+- [ ] Si un portador salta o se cae, el paquete se desequilibra
+- [ ] **Modo solitario:** carretilla (`VehicleBody3D` simple o `RigidBody3D` con ruedas) en la que
+      se coloca el paquete; un jugador la empuja
+- [ ] Emote/graznido de voz: botón `shout` que muestra un bocadillo "¡IZQUIERDA!" / "¡ESPERA!" / "¡SALTA!"
+
+**Hecho cuando:** llevar el paquete entre 2 es divertido y caótico, y 1 jugador puede completar
+el nivel de pruebas con la carretilla.
+
+---
+
+## v6 — Primer nivel real
+
+**Objetivo:** un tramo jugable de principio a fin.
+
+- [ ] Escena `Level` base: punto de inicio, punto de entrega (`Area3D`) y zona de muerte
+- [ ] Primer nivel de **La Ciudad**: calle con coches abandonados, un puente roto, edificio que cae
+- [ ] Peligros reutilizables en `scenes/hazards/`:
+  - [ ] Suelo que se hunde tras pisarlo
+  - [ ] Escombros que caen del cielo (con sombra de aviso)
+  - [ ] Grieta que se abre
+  - [ ] Plataforma que se balancea
+- [ ] Temblores de cámara periódicos (el mundo colapsa)
+- [ ] Al meter el paquete en la zona de entrega: "¡Tramo completado!"
+- [ ] Temporizador del nivel (se usa para propinas en v8)
+
+**Hecho cuando:** 1-4 jugadores pueden completar el nivel o perder, y da gusto jugarlo.
+
+---
+
+## v7 — Run completa de una zona (estructura roguelite)
+
+**Objetivo:** encadenar niveles en una partida.
+
+- [ ] `RunManager` (autoload): guarda el estado de la partida actual (nivel actual, integridad, propinas)
+- [ ] **El almacén:** escena inicial donde el jefe da el paquete (cartel de texto) y se empieza
+- [ ] Zona **La Ciudad** con 4-5 niveles; en cada run salen 3 en orden aleatorio
+- [ ] La integridad del paquete se mantiene entre niveles (no se cura sola)
+- [ ] Si morís todos o explota el paquete → vuelta al almacén, run perdida
+- [ ] Al acabar la zona: pantalla de "Zona completada"
+- [ ] Jugadores muertos reaparecen al empezar el siguiente nivel
+
+**Hecho cuando:** se puede jugar una run de la zona Ciudad de principio a fin, y cada run es distinta.
+
+---
+
+## v8 — La gasolinera (tienda y descanso)
+
+**Objetivo:** decisiones entre niveles.
+
+- [ ] **Propinas:** se ganan al completar niveles (bonus por rapidez y por no dañar el paquete)
+- [ ] Escena `GasStation` entre zonas (y opcionalmente entre algunos niveles)
+- [ ] Tienda con objetos físicos que se compran y se usan:
+  - [ ] Cinta americana: repara +20 de integridad
+  - [ ] Plástico de burbujas: reduce el daño del siguiente nivel
+  - [ ] Guantes de agarre: el paquete se suelta menos
+  - [ ] Botas: más stamina
+  - [ ] Cuerda: atar el paquete a un jugador (se suelta menos, pero si el jugador cae, arrastra el paquete)
+- [ ] Las propinas son compartidas por el equipo (que discutan en qué gastarlas)
+- [ ] Elegir camino al salir: **rápido** (niveles más difíciles, más propinas) o **seguro**
+
+**Hecho cuando:** la gasolinera aparece entre zonas y comprar cosas cambia cómo se juega.
+
+---
+
+## v9 — Meta-progresión y guardado
+
+**Objetivo:** que morir no sea perder el tiempo.
+
+- [ ] `SaveManager` (autoload) guarda en `user://save.json`
+- [ ] Experiencia de empresa al terminar cada run (más si se llega lejos)
+- [ ] Rangos: Becario → Repartidor → Veterano → Leyenda
+- [ ] Desbloqueos por rango:
+  - [ ] Uniformes/gorros cosméticos
+  - [ ] Vehículos para el modo solo: carrito de supermercado, sofá con ruedas
+  - [ ] Nuevos objetos en la tienda
+- [ ] Taquilla en el almacén para elegir cosméticos
+- [ ] En multijugador, cada jugador guarda su propio progreso
+
+**Hecho cuando:** tras varias runs se nota que desbloqueas cosas y apetece echar otra.
+
+---
+
+## v10 — El juego completo (versión 1.0)
+
+**Objetivo:** el viaje entero hasta el Sr. Gómez.
+
+- [ ] Las 5 zonas, cada una con 4-6 niveles y peligros propios:
+  - [ ] **La Ciudad:** edificios cayendo, coches, puentes rotos
+  - [ ] **La Autopista Partida:** grietas, tráfico loco, camión ardiendo
+  - [ ] **El Bosque Inundado:** agua y corrientes; el paquete no se puede mojar (balsas, troncos)
+  - [ ] **La Zona Volcánica:** lava, rocas que caen, calor
+  - [ ] **El Fin del Mapa:** islas flotantes que se deshacen, gravedad rara
+- [ ] La dificultad sube por zona (más peligros, menos tiempo, más temblores)
+- [ ] El apocalipsis empeora cuanto más cerca estáis (cielo, sonido, eventos)
+- [ ] El paquete hace ruidos y se mueve solo a veces (misterio)
+- [ ] **Final:** llegar al Último Refugio, el Sr. Gómez firma el albarán y se revela el contenido del paquete
+- [ ] Tipos de paquete desbloqueables que se eligen en el almacén:
+  - [ ] **Normal:** grande y frágil
+  - [ ] **Pesado:** `required_carriers = 3`
+  - [ ] **Congelado:** pierde integridad con el calor
+  - [ ] **Vivo:** se mueve, intenta escaparse y a veces muerde
+- [ ] Menús completos: opciones (volumen, sensibilidad, controles), pausa, créditos
+
+**Hecho cuando:** se puede jugar del almacén al final, solo o con hasta 4 amigos.
+
+---
+
+## Después de la 1.0 (ideas, no hacer todavía)
+
+- Arte final, animaciones de personajes (ragdoll al caer), música y efectos de sonido
+- Integración con Steam (lobbies, invitar amigos) con GodotSteam
+- Chat de voz por proximidad
+- Modo diario: misma run para todo el mundo cada día
+- Más zonas y más tipos de paquete
+- Logros

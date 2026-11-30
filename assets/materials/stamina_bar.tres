@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/stamina_bar.gdshader" id="1_o2yi3"]
+
+[resource]
+render_priority = 10
+shader = ExtResource("1_o2yi3")
+shader_parameter/fill_color = null
+shader_parameter/exhausted_color = null
+shader_parameter/back_color = null
+shader_parameter/border = null

@@ -1,0 +1,199 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="1_je7p5"]
+[ext_resource type="Material" path="res://assets/materials/player_uniform.tres" id="2_fm80t"]
+[ext_resource type="Material" path="res://assets/materials/player_navy.tres" id="3_gx1jg"]
+[ext_resource type="Material" path="res://assets/materials/player_eye_white.tres" id="4_ugbui"]
+[ext_resource type="Material" path="res://assets/materials/player_eye_pupil.tres" id="5_fcs02"]
+[ext_resource type="Material" path="res://assets/materials/stamina_bar.tres" id="6_myrg7"]
+[ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="7_kvlxm"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footsteps.tres" id="8_uf5tr"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/jump.wav" id="9_lgqa7"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/land.wav" id="10_8ydkj"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/land_heavy.wav" id="11_3j4b4"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_yj68g"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_ioxgp"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_cnsyf"]
+top_radius = 0.3
+bottom_radius = 0.37
+height = 0.2
+
+[sub_resource type="SphereMesh" id="SphereMesh_007i1"]
+radius = 0.3
+height = 0.3
+is_hemisphere = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_6cv16"]
+size = Vector3(0.5, 0.04, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j4nxn"]
+size = Vector3(0.14, 0.12, 0.04)
+
+[sub_resource type="SphereMesh" id="SphereMesh_28m0y"]
+radius = 0.075
+height = 0.15
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="SphereMesh_uniwh"]
+radius = 0.04
+height = 0.08
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="SphereMesh_iqsei"]
+radius = 0.075
+height = 0.15
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="SphereMesh_tffgl"]
+radius = 0.04
+height = 0.08
+radial_segments = 16
+rings = 8
+
+[sub_resource type="BoxMesh" id="BoxMesh_pk8ii"]
+size = Vector3(0.5, 0.55, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5mf0n"]
+size = Vector3(0.52, 0.08, 0.29)
+
+[sub_resource type="QuadMesh" id="QuadMesh_4hvnv"]
+size = Vector2(0.9, 0.12)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_bbmj2"]
+radius = 0.25
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_kxw46"]
+random_pitch = 1.08
+streams_count = 1
+stream_0/stream = ExtResource("9_lgqa7")
+
+[node name="Player" type="CharacterBody3D" unique_id=214490648]
+collision_layer = 2
+collision_mask = 5
+floor_constant_speed = true
+floor_block_on_wall = false
+script = ExtResource("1_je7p5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1353190326]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_yj68g")
+
+[node name="Model" type="Node3D" parent="." unique_id=1981953312]
+
+[node name="Visual" type="Node3D" parent="Model" unique_id=111182649]
+
+[node name="Body" type="MeshInstance3D" parent="Model/Visual" unique_id=1464213734]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+material_override = ExtResource("2_fm80t")
+mesh = SubResource("CapsuleMesh_ioxgp")
+
+[node name="Cap" type="Node3D" parent="Model/Visual" unique_id=1292756770]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.66, 0)
+
+[node name="Crown" type="MeshInstance3D" parent="Model/Visual/Cap" unique_id=125048336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = ExtResource("3_gx1jg")
+mesh = SubResource("CylinderMesh_cnsyf")
+
+[node name="Top" type="MeshInstance3D" parent="Model/Visual/Cap" unique_id=1274635556]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
+material_override = ExtResource("3_gx1jg")
+mesh = SubResource("SphereMesh_007i1")
+
+[node name="Brim" type="MeshInstance3D" parent="Model/Visual/Cap" unique_id=96041397]
+transform = Transform3D(1, 0, 0, 0, 0.9945219, 0.104528464, 0, -0.104528464, 0.9945219, 0, -0.02, -0.4)
+material_override = ExtResource("3_gx1jg")
+mesh = SubResource("BoxMesh_6cv16")
+
+[node name="Logo" type="MeshInstance3D" parent="Model/Visual/Cap" unique_id=1888830245]
+transform = Transform3D(0.9396926, -0.34202012, 0, 0.34202012, 0.9396926, 0, 0, 0, 1, 0, 0.07, -0.33)
+material_override = ExtResource("2_fm80t")
+mesh = SubResource("BoxMesh_j4nxn")
+
+[node name="EyeL" type="MeshInstance3D" parent="Model/Visual" unique_id=1606606842]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 1.43, -0.3)
+material_override = ExtResource("4_ugbui")
+mesh = SubResource("SphereMesh_28m0y")
+
+[node name="Pupil" type="MeshInstance3D" parent="Model/Visual/EyeL" unique_id=556186249]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.055)
+material_override = ExtResource("5_fcs02")
+mesh = SubResource("SphereMesh_uniwh")
+
+[node name="EyeR" type="MeshInstance3D" parent="Model/Visual" unique_id=1296007438]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.43, -0.3)
+material_override = ExtResource("4_ugbui")
+mesh = SubResource("SphereMesh_iqsei")
+
+[node name="Pupil" type="MeshInstance3D" parent="Model/Visual/EyeR" unique_id=1955786813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.055)
+material_override = ExtResource("5_fcs02")
+mesh = SubResource("SphereMesh_tffgl")
+
+[node name="Backpack" type="MeshInstance3D" parent="Model/Visual" unique_id=1310844689]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0.38)
+material_override = ExtResource("3_gx1jg")
+mesh = SubResource("BoxMesh_pk8ii")
+
+[node name="BackpackStripe" type="MeshInstance3D" parent="Model/Visual" unique_id=1209773210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, 0.38)
+material_override = ExtResource("2_fm80t")
+mesh = SubResource("BoxMesh_5mf0n")
+
+[node name="StaminaBar" type="MeshInstance3D" parent="." unique_id=381937229]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+material_override = ExtResource("6_myrg7")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_4hvnv")
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=885609689]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+script = ExtResource("7_kvlxm")
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraRig" unique_id=2109480329]
+shape = SubResource("SphereShape3D_bbmj2")
+spring_length = 4.5
+margin = 0.05
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/SpringArm3D" unique_id=807480187]
+current = true
+fov = 70.0
+
+[node name="Audio" type="Node3D" parent="." unique_id=1620286601]
+
+[node name="Footstep" type="AudioStreamPlayer3D" parent="Audio" unique_id=768811617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+stream = ExtResource("8_uf5tr")
+volume_db = -4.0
+unit_size = 6.0
+max_polyphony = 2
+
+[node name="Jump" type="AudioStreamPlayer3D" parent="Audio" unique_id=438879098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+stream = SubResource("AudioStreamRandomizer_kxw46")
+volume_db = -6.0
+unit_size = 6.0
+max_polyphony = 2
+
+[node name="Land" type="AudioStreamPlayer3D" parent="Audio" unique_id=1287368023]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+stream = ExtResource("10_8ydkj")
+volume_db = -2.0
+unit_size = 6.0
+max_polyphony = 2
+
+[node name="LandHeavy" type="AudioStreamPlayer3D" parent="Audio" unique_id=617811122]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+stream = ExtResource("11_3j4b4")
+unit_size = 6.0
+max_polyphony = 2
