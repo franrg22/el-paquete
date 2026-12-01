@@ -3,3 +3,6 @@
 /android/
 *.tmp
 export_presets.cfg
+__pycache__/
+*.pyc
+*.blend1
