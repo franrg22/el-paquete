@@ -78,17 +78,32 @@ res://
 
 **Objetivo:** coger, llevar y soltar el paquete con física.
 
-- [ ] Escena `Package` (`RigidBody3D`, caja grande ~1.2 m) con masa configurable
-- [ ] Puntos de agarre (`Marker3D`) en los lados del paquete
-- [ ] Al pulsar `grab` cerca de un punto de agarre, el jugador lo sujeta
-- [ ] Sujeción **basada en fuerzas** (muelle hacia la posición de las manos), NO reparentando el nodo.
+- [x] Escena `Package` (`RigidBody3D`, caja grande ~1.2 m) con masa configurable
+- [x] Puntos de agarre (`Marker3D`) en los lados del paquete
+- [x] Al pulsar `grab` cerca de un punto de agarre, el jugador lo sujeta
+- [x] Sujeción **basada en fuerzas** (muelle hacia la posición de las manos), NO reparentando el nodo.
       Así el paquete se balancea, choca y se puede caer de forma natural
-- [ ] El jugador va más lento cargando; si el paquete se engancha muy lejos, se suelta solo
-- [ ] Soltar con `grab` otra vez; lanzar suave con `interact`
+- [x] El jugador va más lento cargando; si el paquete se engancha muy lejos, se suelta solo
+- [x] Soltar con `grab` otra vez; lanzar suave con `interact`
 
 **Hecho cuando:** un jugador puede llevar el paquete por el nivel de pruebas, y al soltarlo o
 chocar se comporta de forma física y divertida.
 **Fuera de alcance:** daño al paquete, varios jugadores.
+
+> ✅ **v2 completada (2026-12-01).** Resumen:
+> - `scenes/package/package.tscn` + `scripts/package/package.gd`: caja de cartón de 1,2 × 1 × 1 m,
+>   25 kg (la masa del `RigidBody3D`), cinta, "FRÁGIL", etiqueta para el Sr. Gómez y 4 puntos de agarre
+>   (`Marker3D`) con anillo de aviso y texto "Agarrar [E / RB]" cuando tienes uno a mano.
+> - Sujeción **por fuerzas** sin reparentar: muelle amortiguado del agarre a las manos, compensación
+>   del peso (limitada por `lift_strength` del jugador) y muelle suave de orientación. Se balancea,
+>   choca y tira del jugador (acción-reacción). Si el agarre se separa más de 0,9 m durante 0,45 s,
+>   se suelta solo.
+> - Jugador: `grab` coge/suelta, `interact` lanza suave. Cargando va al 70 % de velocidad, salta
+>   menos y gira más despacio. Manos placeholder que se agarran a la caja.
+> - Agarrar/soltar pasa por `Package.request_grab/request_release` (en la v4 serán RPC al host).
+> - Sonidos nuevos: agarrar, lanzar y golpes del cartón según la fuerza del impacto.
+> - Nivel: paquete junto al inicio, puerta estrecha (1,6 m) y hueco de 0,9 m donde el paquete se engancha.
+> - Tests: `tools/tests/test_package.gd` (16 comprobaciones) + los 18 de movimiento, todo OK.
 
 ---
 

@@ -36,6 +36,7 @@ var yaw: float = 0.0
 ## Giro vertical de la cámara.
 var pitch: float = deg_to_rad(-15.0)
 var active: bool = true
+var _capture_click_msec: int = -1000
 
 @onready var spring_arm: SpringArm3D = $SpringArm3D
 @onready var camera: Camera3D = $SpringArm3D/Camera3D
@@ -77,6 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# El primer clic solo recaptura el ratón (no cuenta como "agarrar").
 		if event is InputEventMouseButton and event.pressed:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			_capture_click_msec = Time.get_ticks_msec()
 			get_viewport().set_input_as_handled()
 		return
 
@@ -115,6 +117,11 @@ func _process(delta: float) -> void:
 	var sprinting: bool = target is Player and (target as Player).is_sprinting
 	var fov_goal: float = base_fov + (sprint_fov_boost if sprinting else 0.0)
 	camera.fov = lerpf(camera.fov, fov_goal, 1.0 - exp(-fov_smoothing * delta))
+
+
+## true justo después de un clic que solo servía para recapturar el ratón.
+func just_captured_mouse() -> bool:
+	return Time.get_ticks_msec() - _capture_click_msec < 150
 
 
 func _clamp_pitch() -> void:

@@ -31,6 +31,8 @@ func _run() -> void:
 
 	print("")
 	print("RESULTADO: ", "TODO OK" if failures == 0 else "%d FALLOS" % failures)
+	_release_all()
+	level.free()
 	quit(1 if failures > 0 else 0)
 
 

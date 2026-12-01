@@ -5,6 +5,8 @@ extends CharacterBody3D
 ## v1: andar, correr con stamina, saltar (con coyote time, buffer y salto variable),
 ## subir escalones, empujar objetos físicos y "animación" placeholder (giro, inclinación,
 ## squash & stretch).
+## v2: agarrar el paquete por un punto de agarre, llevarlo (sujeción por fuerzas, la hace
+## el propio Package), soltarlo y lanzarlo suave.
 ##
 ## Preparado para red (v4): toda la entrada pasa por [method _gather_input] y solo la
 ## autoridad de este nodo la lee. El resto de la lógica no toca Input directamente.
@@ -13,6 +15,8 @@ signal stamina_changed(current: float, maximum: float)
 signal exhausted_changed(is_exhausted: bool)
 signal jumped
 signal landed(fall_speed: float)
+signal package_grabbed(package: Package)
+signal package_released(package: Package, reason: StringName)
 
 
 ## Entrada de un frame. En multijugador, esto es lo que viajará por la red.
@@ -21,6 +25,8 @@ class PlayerInput:
 	var jump_pressed: bool = false
 	var jump_held: bool = false
 	var sprint_held: bool = false
+	var grab_pressed: bool = false
+	var interact_pressed: bool = false
 
 
 @export_group("Movimiento")
@@ -71,6 +77,26 @@ class PlayerInput:
 ## Fuerza (N por m/s de velocidad) que se aplica a los RigidBody3D al chocar con ellos.
 @export var push_force: float = 60.0
 
+@export_group("Cargar")
+## Distancia máxima (desde las manos) a un punto de agarre para poder cogerlo.
+@export var grab_range: float = 1.4
+## Altura de las manos al cargar.
+@export var carry_height: float = 1.05
+## Cuánto por delante del cuerpo van las manos.
+@export var carry_distance: float = 0.45
+@export_range(0.1, 1.0) var carry_speed_multiplier: float = 0.7
+@export_range(0.1, 1.0) var carry_jump_multiplier: float = 0.7
+## Giro del muñeco cargando (más lento = el paquete pesa).
+@export var carry_turn_speed: float = 6.0
+## Fuerza máxima con la que sujeta (N). Si el paquete tira más, se va estirando hasta soltarse.
+@export var carry_strength: float = 1400.0
+## Peso máximo que levanta (N). Si el paquete pesa más, arrastra por el suelo.
+@export var lift_strength: float = 550.0
+## Masa del repartidor a efectos del tirón del paquete (kg).
+@export var body_mass: float = 75.0
+@export var throw_speed: float = 4.0
+@export var throw_up_speed: float = 2.5
+
 @export_group("Animación placeholder")
 @export var lean_amount: float = 0.12
 @export var squash_stiffness: float = 260.0
@@ -102,6 +128,11 @@ var _stamina_bar_opacity: float = 0.0
 ## Velocidad horizontal que el jugador intenta llevar (aunque una caja lo frene).
 var _desired_velocity: Vector3 = Vector3.ZERO
 
+## Paquete que lleva ahora mismo (o null).
+var held_package: Package = null
+var _carry_reaction: Vector3 = Vector3.ZERO
+var _highlighted_package: Package = null
+
 @onready var model: Node3D = $Model
 @onready var visual: Node3D = $Model/Visual
 @onready var camera_rig: CameraRig = $CameraRig
@@ -110,6 +141,10 @@ var _desired_velocity: Vector3 = Vector3.ZERO
 @onready var jump_audio: AudioStreamPlayer3D = $Audio/Jump
 @onready var land_audio: AudioStreamPlayer3D = $Audio/Land
 @onready var land_heavy_audio: AudioStreamPlayer3D = $Audio/LandHeavy
+@onready var hand_left: Node3D = $Model/Visual/HandL
+@onready var hand_right: Node3D = $Model/Visual/HandR
+@onready var _hand_rest_left: Vector3 = hand_left.position
+@onready var _hand_rest_right: Vector3 = hand_right.position
 
 
 func _ready() -> void:
@@ -123,6 +158,7 @@ func _physics_process(delta: float) -> void:
 	var input: PlayerInput = _gather_input()
 
 	_update_timers(delta, input)
+	_handle_carry_input(input)
 	_apply_gravity(delta, input)
 	_handle_jump(input)
 	_update_stamina(delta, input)
@@ -137,6 +173,8 @@ func _physics_process(delta: float) -> void:
 	_update_visuals(delta, input)
 	_update_footsteps(delta)
 	_update_stamina_bar(delta)
+	_update_hands(delta)
+	_update_grab_highlight()
 
 
 #region Entrada
@@ -149,6 +187,9 @@ func _gather_input() -> PlayerInput:
 	input.jump_pressed = Input.is_action_just_pressed(&"jump")
 	input.jump_held = Input.is_action_pressed(&"jump")
 	input.sprint_held = Input.is_action_pressed(&"sprint")
+	# El clic que recaptura el ratón no cuenta como "agarrar".
+	input.grab_pressed = Input.is_action_just_pressed(&"grab") and not camera_rig.just_captured_mouse()
+	input.interact_pressed = Input.is_action_just_pressed(&"interact")
 	return input
 
 #endregion
@@ -191,7 +232,11 @@ func _handle_jump(_input: PlayerInput) -> void:
 
 
 func _get_jump_velocity() -> float:
-	return 2.0 * jump_height / jump_time_to_peak
+	var velocity_up: float = 2.0 * jump_height / jump_time_to_peak
+	if held_package:
+		# La altura escala con v², así que la velocidad va con la raíz.
+		velocity_up *= sqrt(carry_jump_multiplier)
+	return velocity_up
 
 
 func _get_jump_gravity() -> float:
@@ -250,6 +295,8 @@ func _get_max_speed() -> float:
 	var speed: float = sprint_speed if is_sprinting else walk_speed
 	if is_exhausted:
 		speed *= exhausted_speed_multiplier
+	if held_package:
+		speed *= carry_speed_multiplier
 	if not is_on_floor():
 		# Conserva la inercia del despegue (saltar corriendo llega más lejos).
 		speed = maxf(speed, _air_speed_cap)
@@ -272,12 +319,16 @@ func _apply_horizontal_movement(delta: float, input: PlayerInput) -> void:
 
 	_desired_velocity = target
 	horizontal = horizontal.move_toward(target, accel * delta)
+	# Tirón del paquete (acción-reacción de la sujeción).
+	horizontal += _carry_reaction / body_mass * delta
+	_carry_reaction = Vector3.ZERO
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 
 	if has_input:
 		var target_yaw: float = atan2(-direction.x, -direction.z)
-		model.rotation.y = lerp_angle(model.rotation.y, target_yaw, 1.0 - exp(-turn_speed * delta))
+		var turn: float = carry_turn_speed if held_package else turn_speed
+		model.rotation.y = lerp_angle(model.rotation.y, target_yaw, 1.0 - exp(-turn * delta))
 
 
 ## Sube escalones bajos sin saltar: si algo bloquea el paso y encima hay suelo a una
@@ -372,6 +423,95 @@ func _check_landing(velocity_before_move: Vector3) -> void:
 #endregion
 
 
+#region Cargar el paquete
+
+func _handle_carry_input(input: PlayerInput) -> void:
+	if held_package and not is_instance_valid(held_package):
+		held_package = null
+	if held_package:
+		if input.interact_pressed:
+			throw_package()
+		elif input.grab_pressed:
+			release_package()
+	elif input.grab_pressed:
+		try_grab()
+
+
+## Intenta coger el punto de agarre libre más cercano. En red (v4) será una petición al host.
+func try_grab() -> bool:
+	var target: Array = _find_grab_target()
+	if target.is_empty():
+		return false
+	var package: Package = target[0]
+	if package.request_grab(self, target[1], grab_range):
+		held_package = package
+		_squash_velocity -= 1.5
+		package_grabbed.emit(package)
+		return true
+	return false
+
+
+func release_package() -> void:
+	if held_package:
+		held_package.request_release(self)
+
+
+func throw_package() -> void:
+	if held_package:
+		var throw_velocity: Vector3 = get_facing_direction() * throw_speed + Vector3.UP * throw_up_speed
+		held_package.request_release(self, throw_velocity)
+
+
+## Lo llama el Package al soltarse (a mano, lanzado o porque se ha estirado demasiado).
+func notify_package_released(package: Package, reason: StringName) -> void:
+	if held_package == package:
+		held_package = null
+		package_released.emit(package, reason)
+
+
+## Dónde quieren estar las manos al cargar (el Package tira del agarre hacia aquí).
+func get_hand_position() -> Vector3:
+	return global_position + Vector3.UP * carry_height + get_facing_direction() * carry_distance
+
+
+## Fuerza que el paquete ejerce sobre el jugador (solo cuenta la horizontal).
+func apply_carry_reaction(force: Vector3) -> void:
+	_carry_reaction += Vector3(force.x, 0.0, force.z)
+
+
+## Devuelve [Package, índice de punto] o [] si no hay nada a mano.
+func _find_grab_target() -> Array:
+	var hand: Vector3 = get_hand_position()
+	var best: Array = []
+	var best_distance: float = INF
+	for node in get_tree().get_nodes_in_group(&"packages"):
+		var package := node as Package
+		if package == null:
+			continue
+		var index: int = package.get_free_point_near(hand, grab_range)
+		if index < 0:
+			continue
+		var d: float = hand.distance_to(package.get_grab_point_global(index))
+		if d < best_distance:
+			best_distance = d
+			best = [package, index]
+	return best
+
+
+func _update_grab_highlight() -> void:
+	if not is_local:
+		return
+	var target: Array = [] if held_package else _find_grab_target()
+	var package: Package = target[0] if not target.is_empty() else null
+	if _highlighted_package and _highlighted_package != package and is_instance_valid(_highlighted_package):
+		_highlighted_package.set_highlight(-1)
+	_highlighted_package = package
+	if package:
+		package.set_highlight(target[1])
+
+#endregion
+
+
 #region Visuales y sonido
 
 func _update_visuals(delta: float, _input: PlayerInput) -> void:
@@ -391,6 +531,26 @@ func _update_visuals(delta: float, _input: PlayerInput) -> void:
 	# Suaviza el "salto" visual al subir un escalón.
 	_step_visual_offset = lerpf(_step_visual_offset, 0.0, 1.0 - exp(-18.0 * delta))
 	visual.position.y = _step_visual_offset
+
+
+## Manos placeholder: en reposo a los lados; cargando, agarradas a la cara del paquete.
+func _update_hands(delta: float) -> void:
+	var t: float = 1.0 - exp(-20.0 * delta)
+	if held_package and is_instance_valid(held_package):
+		var key: Variant = held_package.holders.find_key(self)
+		if key != null:
+			var index: int = key
+			var point: Vector3 = held_package.get_grab_point_global(index)
+			var normal: Vector3 = held_package.get_grab_normal_global(index)
+			var tangent: Vector3 = normal.cross(Vector3.UP).normalized()
+			if tangent.dot(model.global_basis.x) < 0.0:
+				tangent = -tangent
+			var outside: Vector3 = normal * 0.06
+			hand_right.global_position = hand_right.global_position.lerp(point + tangent * 0.32 + outside, t)
+			hand_left.global_position = hand_left.global_position.lerp(point - tangent * 0.32 + outside, t)
+			return
+	hand_left.position = hand_left.position.lerp(_hand_rest_left, t)
+	hand_right.position = hand_right.position.lerp(_hand_rest_right, t)
 
 
 func _update_footsteps(delta: float) -> void:
@@ -420,6 +580,6 @@ func _update_stamina_bar(delta: float) -> void:
 #endregion
 
 
-## Dirección horizontal hacia la que mira el repartidor (útil para agarrar el paquete en v2).
+## Dirección horizontal hacia la que mira el repartidor.
 func get_facing_direction() -> Vector3:
 	return -model.global_basis.z

@@ -80,9 +80,51 @@ def land(heavy: bool) -> np.ndarray:
     return 1.0 * boom + 0.6 * dust
 
 
+def grab() -> np.ndarray:
+    """Agarrar el paquete: crujido de cartón + toque sordo."""
+    n = int(0.25 * SR)
+    t = np.arange(n) / SR
+    crinkle = highpass(rng.uniform(-1, 1, n), 1500) * (rng.uniform(0, 1, n) > 0.82)
+    crinkle = lowpass(crinkle, 6000) * env(n, 0.005, 0.07)
+    tap = np.sin(2 * np.pi * 140 * t) * env(n, 0.001, 0.025)
+    return 0.8 * crinkle + 0.7 * tap
+
+
+def throw() -> np.ndarray:
+    """Lanzar suave: soplido que sube y baja."""
+    n = int(0.35 * SR)
+    t = np.arange(n) / SR
+    noise = rng.uniform(-1, 1, n)
+    # barrido del filtro: el ruido "pasa" por delante
+    out = np.zeros(n)
+    block = 512
+    for i in range(0, n, block):
+        k = i / n
+        cutoff = 600 + 2600 * np.sin(np.pi * k)
+        out[i:i + block] = lowpass(noise[i:i + block], cutoff)
+    out = highpass(out, 250) * np.sin(np.pi * t / t[-1]) ** 1.5
+    return out
+
+
+def package_hit(heavy: bool, variant: int) -> np.ndarray:
+    """Golpe de caja de cartón: hueco, con resonancia media."""
+    n = int((0.4 if heavy else 0.22) * SR)
+    t = np.arange(n) / SR
+    f0 = (70 if heavy else 105) + 9 * variant
+    body = np.sin(2 * np.pi * f0 * t * (1 - 0.3 * t / t[-1])) * env(n, 0.001, 0.09 if heavy else 0.045)
+    box = np.sin(2 * np.pi * (230 + 25 * variant) * t) * env(n, 0.001, 0.03)
+    slap = lowpass(rng.uniform(-1, 1, n), 2200 if heavy else 3200) * env(n, 0.001, 0.025)
+    return 1.0 * body + 0.45 * box + 0.6 * slap
+
+
 if __name__ == "__main__":
     for k in range(4):
         save(f"footstep_{k + 1:02d}.wav", footstep(k), 0.7)
     save("jump.wav", jump(), 0.6)
     save("land.wav", land(False), 0.8)
     save("land_heavy.wav", land(True), 0.9)
+    save("grab.wav", grab(), 0.7)
+    save("throw.wav", throw(), 0.6)
+    for k in range(3):
+        save(f"package_hit_{k + 1:02d}.wav", package_hit(False, k), 0.8)
+    save("package_hit_heavy.wav", package_hit(True, 0), 0.95)

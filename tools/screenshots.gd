@@ -1,6 +1,11 @@
 extends SceneTree
-## Saca capturas del TestLevel desde varios ángulos (para revisar el aspecto).
+## Saca capturas del TestLevel (para revisar el aspecto).
 ## Uso: godot -s tools/screenshots.gd -- <carpeta_salida>
+
+var level: Node3D
+var player: Player
+var package: Package
+
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -9,40 +14,39 @@ func _initialize() -> void:
 func _run() -> void:
 	var out: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "user://"
 	root.size = Vector2i(1600, 900)
-	var level: Node3D = (load("res://scenes/levels/test_level.tscn") as PackedScene).instantiate()
+	level = (load("res://scenes/levels/test_level.tscn") as PackedScene).instantiate()
 	root.add_child(level)
-	var player := level.get_node("Player") as Player
+	player = level.get_node("Player") as Player
+	package = level.get_node("Package") as Package
 	for i in 30: await physics_frame
 
-	# 1) Vista de juego por defecto.
-	await _shot(out + "/01_juego.png", 20)
+	# 1) Inicio: el paquete esperando.
+	await _shot(out + "/01_inicio.png", 20)
 
-	# 2) Corriendo hacia las escaleras (barra de stamina visible).
-	Input.action_press(&"move_forward")
-	Input.action_press(&"sprint")
-	for i in 50: await physics_frame
-	Input.action_release(&"sprint")
-	Input.action_release(&"move_forward")
-	player.camera_rig.yaw = deg_to_rad(-35)
-	await _shot(out + "/02_corriendo.png", 12)
-
-	# 3) Primer plano del repartidor.
-	player.global_position = Vector3(-30, 0, 30)
-	player.model.rotation.y = deg_to_rad(200)
-	player.camera_rig.yaw = deg_to_rad(20)
-	player.camera_rig.pitch = deg_to_rad(-8)
-	player.camera_rig.spring_arm.spring_length = 2.6
+	# 2) Cerca del paquete: anillo de agarre + aviso.
+	player.global_position = Vector3(0.3, 0, 2.3)
+	player.camera_rig.yaw = deg_to_rad(-25)
+	player.camera_rig.pitch = deg_to_rad(-20)
+	player.camera_rig.spring_arm.spring_length = 3.2
 	player.reset_physics_interpolation()
-	await _shot(out + "/03_repartidor.png", 40)
+	await _shot(out + "/02_agarrar.png", 30)
 
-	# 4) Vista general desde arriba.
-	var cam := Camera3D.new()
-	level.add_child(cam)
-	cam.global_position = Vector3(30, 26, 36)
-	cam.look_at(Vector3(-2, 0, -4))
-	cam.fov = 60
-	cam.current = true
-	await _shot(out + "/04_vista_general.png", 10)
+	# 3) Llevándolo.
+	player.global_position = Vector3(0, 0, 1.6)
+	for i in 10: await physics_frame
+	player.try_grab()
+	Input.action_press(&"move_forward")
+	for i in 40: await physics_frame
+	Input.action_release(&"move_forward")
+	player.camera_rig.yaw = deg_to_rad(-60)
+	player.camera_rig.pitch = deg_to_rad(-12)
+	await _shot(out + "/03_cargando.png", 12)
+
+	# 4) Lanzado (en el aire).
+	player.throw_package()
+	for i in 14: await physics_frame
+	player.camera_rig.yaw = deg_to_rad(-80)
+	await _shot(out + "/04_lanzado.png", 1)
 	quit()
 
 

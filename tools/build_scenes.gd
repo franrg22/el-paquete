@@ -1,16 +1,17 @@
 extends SceneTree
-## Constructor de la v1: Input Map, materiales, escena Player y escena TestLevel.
+## Constructor de escenas: Input Map, materiales, Player, Package y TestLevel.
 ##
 ## Uso (desde la carpeta del proyecto):
 ##   godot --headless --import
-##   godot --headless -s tools/build_v1.gd
+##   godot --headless -s tools/build_scenes.gd
 ##
-## OJO: sobrescribe player.tscn y test_level.tscn. Si ya los has retocado en el editor,
-## no lo vuelvas a ejecutar (o haz copia antes).
+## OJO: sobrescribe player.tscn, package.tscn y test_level.tscn. Si ya los has retocado
+## en el editor, no lo vuelvas a ejecutar (o haz copia antes).
 
 const LAYER_WORLD: int = 1
 const LAYER_PLAYER: int = 2
 const LAYER_PROPS: int = 4
+const LAYER_PACKAGE: int = 8
 
 const GRID_SHADER: String = "res://assets/shaders/prototype_grid.gdshader"
 const STAMINA_SHADER: String = "res://assets/shaders/stamina_bar.gdshader"
@@ -18,6 +19,8 @@ const PLAYER_SCRIPT: String = "res://scripts/player/player.gd"
 const CAMERA_SCRIPT: String = "res://scripts/player/camera_rig.gd"
 const PLAYER_SCENE: String = "res://scenes/player/player.tscn"
 const LEVEL_SCENE: String = "res://scenes/levels/test_level.tscn"
+const PACKAGE_SCRIPT: String = "res://scripts/package/package.gd"
+const PACKAGE_SCENE: String = "res://scenes/package/package.tscn"
 
 var _owner: Node
 var _materials: Dictionary = {}
@@ -27,8 +30,9 @@ func _initialize() -> void:
 	_setup_input_map()
 	_build_materials()
 	_build_player()
+	_build_package()
 	_build_test_level()
-	print("build_v1: OK")
+	print("build_scenes: OK")
 	quit()
 
 
@@ -119,6 +123,23 @@ func _build_materials() -> void:
 	_materials.navy = _flat_material("player_navy", Color(0.1, 0.15, 0.32), 0.6)
 	_materials.eye_white = _flat_material("player_eye_white", Color(0.97, 0.97, 0.95), 0.3)
 	_materials.eye_pupil = _flat_material("player_eye_pupil", Color(0.05, 0.05, 0.06), 0.2)
+
+	var cardboard := StandardMaterial3D.new()
+	cardboard.albedo_texture = load("res://assets/textures/cardboard.png")
+	cardboard.uv1_triplanar = true
+	cardboard.uv1_scale = Vector3(0.8, 0.8, 0.8)
+	cardboard.roughness = 0.95
+	ResourceSaver.save(cardboard, "res://assets/materials/package_cardboard.tres")
+	_materials.cardboard = load("res://assets/materials/package_cardboard.tres")
+	_materials.tape = _flat_material("package_tape", Color(0.85, 0.72, 0.5), 0.35)
+	_materials.paper = _flat_material("package_label", Color(0.96, 0.95, 0.9), 0.9)
+	var highlight := StandardMaterial3D.new()
+	highlight.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	highlight.albedo_color = Color(1.0, 0.85, 0.15)
+	highlight.no_depth_test = true
+	highlight.render_priority = 5
+	ResourceSaver.save(highlight, "res://assets/materials/grab_highlight.tres")
+	_materials.highlight = load("res://assets/materials/grab_highlight.tres")
 
 	var stamina := ShaderMaterial.new()
 	stamina.shader = load(STAMINA_SHADER)
@@ -211,7 +232,7 @@ func _build_player() -> void:
 	root.name = "Player"
 	root.set_script(load(PLAYER_SCRIPT))
 	root.collision_layer = LAYER_PLAYER
-	root.collision_mask = LAYER_WORLD | LAYER_PROPS
+	root.collision_mask = LAYER_WORLD | LAYER_PROPS | LAYER_PACKAGE
 	root.floor_max_angle = deg_to_rad(45.0)
 	root.floor_constant_speed = true
 	root.floor_block_on_wall = false
@@ -257,6 +278,9 @@ func _build_player() -> void:
 
 	# Mochila de reparto a la espalda.
 	_mesh(visual, "Backpack", _box_mesh(Vector3(0.5, 0.55, 0.28)), Vector3(0, 1.05, 0.38), _materials.navy)
+	# Manos flotantes placeholder (se agarran al paquete al cargar).
+	_mesh(visual, "HandL", _sphere_mesh(0.11), Vector3(-0.45, 0.85, -0.05), _materials.uniform)
+	_mesh(visual, "HandR", _sphere_mesh(0.11), Vector3(0.45, 0.85, -0.05), _materials.uniform)
 	_mesh(visual, "BackpackStripe", _box_mesh(Vector3(0.52, 0.08, 0.29)), Vector3(0, 1.12, 0.38), _materials.uniform)
 
 	# Barra de stamina (aparece solo cuando no está llena).
@@ -308,6 +332,110 @@ func _build_player() -> void:
 #endregion
 
 
+#region Package
+
+func _flat_label(parent: Node, node_name: String, text: String, pos: Vector3, rot_deg: Vector3, font_size: int, color: Color, width: float = 0.0) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.position = pos
+	l.rotation_degrees = rot_deg
+	l.font_size = font_size
+	l.pixel_size = 0.004
+	l.modulate = color
+	l.outline_size = 0
+	l.double_sided = false
+	l.shaded = true
+	if width > 0.0:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD
+		l.width = width
+	return _add(parent, l, node_name)
+
+
+func _build_package() -> void:
+	var size := Vector3(1.2, 1.0, 1.0)
+	var root := RigidBody3D.new()
+	root.name = "Package"
+	root.set_script(load(PACKAGE_SCRIPT))
+	root.mass = 25.0
+	root.collision_layer = LAYER_PACKAGE
+	root.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
+	root.continuous_cd = true
+	root.angular_damp = 0.5
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.6
+	pm.bounce = 0.08
+	root.physics_material_override = pm
+	_owner = root
+
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	col.shape = shape
+	_add(root, col, "CollisionShape3D")
+
+	var visual: Node3D = _add(root, Node3D.new(), "Visual")
+	_mesh(visual, "Box", _box_mesh(size), Vector3.ZERO, _materials.cardboard)
+	# Cinta de embalar: por arriba y bajando por los lados cortos.
+	_mesh(visual, "TapeTop", _box_mesh(Vector3(size.x + 0.01, 0.012, 0.22)), Vector3(0, size.y * 0.5, 0), _materials.tape)
+	_mesh(visual, "TapeLeft", _box_mesh(Vector3(0.012, size.y * 0.45, 0.22)), Vector3(-size.x * 0.5, size.y * 0.27, 0), _materials.tape)
+	_mesh(visual, "TapeRight", _box_mesh(Vector3(0.012, size.y * 0.45, 0.22)), Vector3(size.x * 0.5, size.y * 0.27, 0), _materials.tape)
+	# Etiqueta de envío en la tapa.
+	_mesh(visual, "ShippingLabel", _box_mesh(Vector3(0.46, 0.006, 0.3)), Vector3(0.3, size.y * 0.5 + 0.004, 0.28), _materials.paper)
+	_flat_label(visual, "ShippingText", "ENVÍOS RAYO S.L.\nPara: Sr. Gómez\nÚltimo Refugio\nFin del Mapa", Vector3(0.3, size.y * 0.5 + 0.009, 0.28), Vector3(-90, 0, 0), 22, Color(0.1, 0.1, 0.12))
+	# "FRÁGIL" en las dos caras grandes.
+	var red := Color(0.78, 0.1, 0.08)
+	_flat_label(visual, "FragileFront", "FRÁGIL", Vector3(0, 0.27, -size.z * 0.5 - 0.003), Vector3(0, 180, -6), 64, red)
+	_flat_label(visual, "FragileBack", "FRÁGIL", Vector3(0, 0.27, size.z * 0.5 + 0.003), Vector3(0, 0, 5), 64, red)
+	_flat_label(visual, "UpFront", "↑ ESTE LADO ARRIBA ↑", Vector3(0, -0.3, -size.z * 0.5 - 0.003), Vector3(0, 180, 0), 26, Color(0.15, 0.12, 0.1))
+	_flat_label(visual, "UpBack", "↑ ESTE LADO ARRIBA ↑", Vector3(0, -0.3, size.z * 0.5 + 0.003), Vector3.ZERO, 26, Color(0.15, 0.12, 0.1))
+	# Pegatina del rayo en los lados cortos.
+	for side: int in [-1, 1]:
+		_mesh(visual, "Sticker" + ("L" if side < 0 else "R"), _box_mesh(Vector3(0.01, 0.2, 0.14)), Vector3(side * (size.x * 0.5 + 0.004), -0.18, 0), _materials.uniform, Vector3(25, 0, 0))
+
+	# Puntos de agarre: centro de cada cara lateral. El anillo amarillo marca el que tienes a mano.
+	var points: Node3D = _add(root, Node3D.new(), "GrabPoints")
+	var defs: Array = [["Left", Vector3(-size.x * 0.5, 0, 0), Vector3(0, 0, 90)], ["Right", Vector3(size.x * 0.5, 0, 0), Vector3(0, 0, 90)],
+		["Front", Vector3(0, 0, -size.z * 0.5), Vector3(90, 0, 0)], ["Back", Vector3(0, 0, size.z * 0.5), Vector3(90, 0, 0)]]
+	for def: Array in defs:
+		var marker := Marker3D.new()
+		marker.position = def[1]
+		marker.gizmo_extents = 0.2
+		_add(points, marker, def[0])
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.13
+		ring.outer_radius = 0.18
+		var ring_mesh := _mesh(marker, "Highlight", ring, Vector3.ZERO, _materials.highlight, def[2])
+		ring_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring_mesh.visible = false
+
+	var prompt := Label3D.new()
+	prompt.text = "Agarrar  [E / RB]"
+	prompt.font_size = 40
+	prompt.outline_size = 10
+	prompt.pixel_size = 0.005
+	prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	prompt.no_depth_test = true
+	prompt.modulate = Color(1, 0.9, 0.3)
+	prompt.outline_modulate = Color(0.08, 0.08, 0.1)
+	prompt.visible = false
+	_add(root, prompt, "GrabPrompt")
+
+	var audio: Node3D = _add(root, Node3D.new(), "Audio")
+	_audio(audio, "Grab", load("res://assets/audio/sfx/grab.wav"), -4.0)
+	_audio(audio, "Throw", load("res://assets/audio/sfx/throw.wav"), -6.0)
+	var hits := AudioStreamRandomizer.new()
+	for i in 3:
+		hits.add_stream(-1, load("res://assets/audio/sfx/package_hit_%02d.wav" % (i + 1)))
+	hits.random_pitch = 1.1
+	ResourceSaver.save(hits, "res://assets/audio/sfx/package_hits.tres")
+	_audio(audio, "Impact", load("res://assets/audio/sfx/package_hits.tres"), -2.0)
+	_audio(audio, "ImpactHeavy", load("res://assets/audio/sfx/package_hit_heavy.wav"), 0.0)
+
+	_save(root, PACKAGE_SCENE)
+
+#endregion
+
+
 #region TestLevel
 
 func _ramp(parent: Node, node_name: String, angle_deg: float, height: float, width: float, x: float, z_start: float, mat: Material) -> void:
@@ -338,7 +466,7 @@ func _prop_box(parent: Node, node_name: String, size: float, pos: Vector3, mass:
 	body.position = pos
 	body.rotation_degrees = Vector3(0, yaw_deg, 0)
 	body.collision_layer = LAYER_PROPS
-	body.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS
+	body.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
 	var pm := PhysicsMaterial.new()
 	pm.friction = friction
 	body.physics_material_override = pm
@@ -358,7 +486,7 @@ func _prop_barrel(parent: Node, node_name: String, pos: Vector3, lying: bool) ->
 	body.position = pos
 	body.rotation_degrees = Vector3(0, 0, 90) if lying else Vector3.ZERO
 	body.collision_layer = LAYER_PROPS
-	body.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS
+	body.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
 	_add(parent, body, node_name)
 	var m := CylinderMesh.new()
 	m.top_radius = 0.35
@@ -378,7 +506,7 @@ func _prop_ball(parent: Node, node_name: String, pos: Vector3) -> void:
 	body.mass = 3.0
 	body.position = pos
 	body.collision_layer = LAYER_PROPS
-	body.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS
+	body.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
 	var pm := PhysicsMaterial.new()
 	pm.bounce = 0.5
 	pm.friction = 0.5
@@ -441,7 +569,7 @@ func _build_test_level() -> void:
 	_block(geo, "WallEast", Vector3(1, 3, 90), Vector3(45.5, 1.5, 0), _materials.wall)
 
 	var labels: Node3D = _add(root, Node3D.new(), "Labels")
-	_label(labels, "Title", "EL PAQUETE\nZona de pruebas · v1", Vector3(2.5, 6.5, -16), 128)
+	_label(labels, "Title", "EL PAQUETE\nZona de pruebas · v2", Vector3(2.5, 6.5, -16), 128)
 
 	# --- Rampas (oeste) ---
 	var ramps: Node3D = _add(geo, Node3D.new(), "Ramps")
@@ -519,6 +647,20 @@ func _build_test_level() -> void:
 	_prop_ball(props, "Ball2", Vector3(-3.0, 0.4, 14.0))
 	_prop_ball(props, "Ball3", Vector3(-1.5, 0.4, 16.0))
 	_label(labels, "PropsLabel", "Cajas físicas\n(empújalas)", Vector3(8.0, 3.2, 8.0), 56)
+
+	# --- v2: zona de carga (puerta estrecha y viga baja para engancharse) ---
+	var carry: Node3D = _add(geo, Node3D.new(), "CarryCourse")
+	_block(carry, "DoorWallL", Vector3(4.0, 2.6, 0.5), Vector3(-3.0, 1.3, 26.0), _materials.wall)
+	_block(carry, "DoorWallR", Vector3(4.0, 2.6, 0.5), Vector3(2.6, 1.3, 26.0), _materials.wall)
+	_label(labels, "DoorLabel", "Puerta estrecha\n(1,6 m)", Vector3(-0.2, 3.6, 25.6), 48)
+	_block(carry, "GapPostL", Vector3(1.6, 2.6, 0.5), Vector3(9.25, 1.3, 26.0), _materials.ramp)
+	_block(carry, "GapPostR", Vector3(1.6, 2.6, 0.5), Vector3(11.75, 1.3, 26.0), _materials.ramp)
+	_label(labels, "GapLabel", "Hueco 0,9 m\n(tú cabes, el paquete no)", Vector3(10.5, 3.6, 25.6), 44)
+
+	# --- El paquete ---
+	var package: Node3D = (load(PACKAGE_SCENE) as PackedScene).instantiate()
+	package.position = Vector3(0, 0.5, 0.5)
+	_add(root, package, "Package")
 
 	# --- Jugador ---
 	var spawn := Marker3D.new()
