@@ -1,0 +1,143 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/package/package_explosion.gd" id="1_mn58m"]
+[ext_resource type="Material" path="res://assets/materials/package_cardboard.tres" id="2_bdjhx"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/explosion.wav" id="3_djfto"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_bjffh"]
+emission_shape = 1
+emission_sphere_radius = 0.5
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 4.0
+initial_velocity_max = 10.0
+angular_velocity_min = -540.0
+angular_velocity_max = 540.0
+gravity = Vector3(0, -12, 0)
+scale_min = 0.5
+scale_max = 1.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_tuepo"]
+material = ExtResource("2_bdjhx")
+size = Vector3(0.24, 0.03, 0.18)
+
+[sub_resource type="Gradient" id="Gradient_r4ljc"]
+offsets = PackedFloat32Array(0, 0.25, 0.6, 1)
+colors = PackedColorArray(0.95, 0.55, 0.08, 1, 0.85, 0.24, 0.02, 1, 0.45, 0.08, 0.02, 0.9, 0.15, 0.05, 0.02, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_0ufcy"]
+gradient = SubResource("Gradient_r4ljc")
+
+[sub_resource type="Curve" id="Curve_p57wp"]
+_data = [Vector2(0, 0.6), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_4ftnh"]
+curve = SubResource("Curve_p57wp")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_gc2tt"]
+emission_shape = 1
+emission_sphere_radius = 0.4
+spread = 180.0
+initial_velocity_min = 1.5
+initial_velocity_max = 5.0
+gravity = Vector3(0, 3, 0)
+damping_min = 3.0
+damping_max = 5.0
+scale_min = 0.8
+scale_max = 1.6
+scale_curve = SubResource("CurveTexture_4ftnh")
+color_ramp = SubResource("GradientTexture1D_0ufcy")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o5386"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="SphereMesh" id="SphereMesh_0i5xc"]
+material = SubResource("StandardMaterial3D_o5386")
+radius = 0.36
+height = 0.72
+radial_segments = 16
+rings = 8
+
+[sub_resource type="Gradient" id="Gradient_wrrgk"]
+offsets = PackedFloat32Array(0, 0.1, 1)
+colors = PackedColorArray(0.3, 0.28, 0.27, 0, 0.3, 0.28, 0.27, 0.75, 0.55, 0.53, 0.5, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_ohid5"]
+gradient = SubResource("Gradient_wrrgk")
+
+[sub_resource type="Curve" id="Curve_il0iq"]
+_data = [Vector2(0, 0.4), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_7k7w0"]
+curve = SubResource("Curve_il0iq")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_w1lwu"]
+emission_shape = 1
+emission_sphere_radius = 0.6
+spread = 180.0
+initial_velocity_min = 0.8
+initial_velocity_max = 2.5
+gravity = Vector3(0, 1.4, 0)
+damping_min = 1.0
+damping_max = 2.0
+scale_max = 2.0
+scale_curve = SubResource("CurveTexture_7k7w0")
+color_ramp = SubResource("GradientTexture1D_ohid5")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0a2d7"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="SphereMesh" id="SphereMesh_h3cp3"]
+material = SubResource("StandardMaterial3D_0a2d7")
+radius = 0.6
+height = 1.2
+radial_segments = 16
+rings = 8
+
+[node name="PackageExplosion" type="Node3D" unique_id=1493347577]
+script = ExtResource("1_mn58m")
+
+[node name="Debris" type="GPUParticles3D" parent="." unique_id=105479169]
+amount = 40
+lifetime = 2.6
+one_shot = true
+explosiveness = 0.95
+visibility_aabb = AABB(-8, -4, -8, 16, 14, 16)
+process_material = SubResource("ParticleProcessMaterial_bjffh")
+draw_pass_1 = SubResource("BoxMesh_tuepo")
+
+[node name="Fire" type="GPUParticles3D" parent="." unique_id=330648245]
+cast_shadow = 0
+amount = 40
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.95
+visibility_aabb = AABB(-8, -4, -8, 16, 14, 16)
+process_material = SubResource("ParticleProcessMaterial_gc2tt")
+draw_pass_1 = SubResource("SphereMesh_0i5xc")
+
+[node name="Smoke" type="GPUParticles3D" parent="." unique_id=354763851]
+cast_shadow = 0
+amount = 18
+lifetime = 2.8
+one_shot = true
+explosiveness = 0.8
+visibility_aabb = AABB(-8, -4, -8, 16, 14, 16)
+process_material = SubResource("ParticleProcessMaterial_w1lwu")
+draw_pass_1 = SubResource("SphereMesh_h3cp3")
+
+[node name="Flash" type="OmniLight3D" parent="." unique_id=1288195098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 0.0
+omni_range = 10.0
+
+[node name="Sound" type="AudioStreamPlayer3D" parent="." unique_id=1382567440]
+stream = ExtResource("3_djfto")
+unit_size = 20.0

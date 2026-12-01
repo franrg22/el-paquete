@@ -7,6 +7,7 @@ extends CharacterBody3D
 ## squash & stretch).
 ## v2: agarrar el paquete por un punto de agarre, llevarlo (sujeción por fuerzas, la hace
 ## el propio Package), soltarlo y lanzarlo suave.
+## v3: muere al caer al vacío (DeathZone) y lo empujan las explosiones.
 ##
 ## Preparado para red (v4): toda la entrada pasa por [method _gather_input] y solo la
 ## autoridad de este nodo la lee. El resto de la lógica no toca Input directamente.
@@ -17,6 +18,7 @@ signal jumped
 signal landed(fall_speed: float)
 signal package_grabbed(package: Package)
 signal package_released(package: Package, reason: StringName)
+signal died(player: Player, cause: StringName)
 
 
 ## Entrada de un frame. En multijugador, esto es lo que viajará por la red.
@@ -128,6 +130,9 @@ var _stamina_bar_opacity: float = 0.0
 ## Velocidad horizontal que el jugador intenta llevar (aunque una caja lo frene).
 var _desired_velocity: Vector3 = Vector3.ZERO
 
+var is_dead: bool = false
+var _screamed: bool = false
+
 ## Paquete que lleva ahora mismo (o null).
 var held_package: Package = null
 var _carry_reaction: Vector3 = Vector3.ZERO
@@ -145,6 +150,7 @@ var _highlighted_package: Package = null
 @onready var hand_right: Node3D = $Model/Visual/HandR
 @onready var _hand_rest_left: Vector3 = hand_left.position
 @onready var _hand_rest_right: Vector3 = hand_right.position
+@onready var scream_audio: AudioStreamPlayer3D = $Audio/Scream
 
 
 func _ready() -> void:
@@ -152,9 +158,12 @@ func _ready() -> void:
 	floor_snap_length = max_step_height + 0.05
 	camera_rig.set_active(is_local)
 	_update_stamina_bar(0.0)
+	GameManager.register_player(self)
 
 
 func _physics_process(delta: float) -> void:
+	if is_dead:
+		return
 	var input: PlayerInput = _gather_input()
 
 	_update_timers(delta, input)
@@ -175,6 +184,7 @@ func _physics_process(delta: float) -> void:
 	_update_stamina_bar(delta)
 	_update_hands(delta)
 	_update_grab_highlight()
+	_check_falling()
 
 
 #region Entrada
@@ -508,6 +518,36 @@ func _update_grab_highlight() -> void:
 	_highlighted_package = package
 	if package:
 		package.set_highlight(target[1])
+
+#endregion
+
+
+#region Muerte y empujones
+
+## ¡Aaaah! al caer por debajo del suelo. La muerte la decide la DeathZone.
+func _check_falling() -> void:
+	if not _screamed and global_position.y < -1.5 and velocity.y < -4.0:
+		_screamed = true
+		scream_audio.play()
+
+
+## Muere (caída al vacío). En red lo decidirá el host.
+func die(cause: StringName) -> void:
+	if is_dead:
+		return
+	is_dead = true
+	release_package()
+	velocity = Vector3.ZERO
+	model.visible = false
+	stamina_bar.visible = false
+	if _highlighted_package and is_instance_valid(_highlighted_package):
+		_highlighted_package.set_highlight(-1)
+	died.emit(self, cause)
+
+
+## Empujón de una explosión u otro golpe externo (m/s).
+func apply_knockback(impulse_velocity: Vector3) -> void:
+	velocity += impulse_velocity
 
 #endregion
 

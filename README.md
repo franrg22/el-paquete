@@ -4,7 +4,7 @@
 
 Juego 3D cooperativo (1-4 jugadores) en Godot 4.7 + Jolt. Ver [ROADMAP.md](ROADMAP.md).
 
-**Estado:** v2 terminada (repartidor + coger, llevar y lanzar el paquete).
+**Estado:** v3 terminada (repartidor, llevar el paquete, integridad, explosión y "¡DESPEDIDOS!").
 
 ## Abrir
 1. Godot 4.7 → *Importar* → elige `project.godot`.
@@ -26,14 +26,16 @@ Selecciona `Player` en `scenes/player/player.tscn` (o la instancia del nivel). T
 están en el Inspector, agrupados: Movimiento, Salto, Stamina, Escalones, Empujar objetos,
 Cargar, Animación. La cámara se ajusta en el nodo `CameraRig`.
 
-El paquete (`scenes/package/package.tscn`) tiene la masa en el propio `RigidBody3D` y la
-sujeción (rigidez, balanceo, cuándo se suelta) en el grupo "Sujeción".
+El paquete (`scenes/package/package.tscn`) tiene la masa en el propio `RigidBody3D`, la
+sujeción (rigidez, balanceo, cuándo se suelta) en el grupo "Sujeción" y lo frágil que es en
+"Integridad" (`damage_threshold`, `damage_per_speed`).
 
 ## Herramientas (`tools/`)
 - `generate_audio.py`: regenera los efectos de sonido sintetizados (`python3 tools/generate_audio.py`).
 - `generate_textures.py`: regenera la textura de cartón.
-- `build_scenes.gd`: generó el Input Map, `player.tscn`, `package.tscn` y `test_level.tscn`.
-  **No lo vuelvas a ejecutar** si has tocado esas escenas en el editor, porque las sobrescribe.
-- `tests/test_movement.gd` y `tests/test_package.gd`: tests automáticos, p. ej.
-  `godot --headless -s tools/tests/test_package.gd`
-- `screenshots.gd`: saca capturas del nivel de pruebas.
+- `generate_audio.py` también genera la explosión, el grito y el trombón triste.
+- `build_scenes.gd`: generó el Input Map, el autoload y todas las escenas (`godot --headless -s tools/build_scenes.gd`).
+  **No lo vuelvas a ejecutar** si has tocado escenas en el editor, porque las sobrescribe.
+- `tests/`: tests automáticos como escenas, p. ej. `godot --headless res://tools/tests/test_integrity.tscn`
+  (también se pueden abrir en el editor y lanzar con F6).
+- `screenshots.tscn`: saca capturas del nivel de pruebas.

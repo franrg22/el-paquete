@@ -111,16 +111,34 @@ chocar se comporta de forma física y divertida.
 
 **Objetivo:** el paquete se puede romper y la partida se puede perder.
 
-- [ ] `Package` tiene `integrity` (0-100) y señal `integrity_changed`
-- [ ] Daño por impactos según la velocidad del choque (umbral mínimo para que roces leves no cuenten)
-- [ ] Daño por caídas al vacío (zona de muerte) = explosión directa
-- [ ] Al llegar a 0: explosión (partículas placeholder + sonido) y señal `package_destroyed`
-- [ ] Jugador con muerte por caída al vacío
-- [ ] `GameManager` (autoload): escucha derrota → pantalla "¡DESPEDIDOS!" → reiniciar
-- [ ] HUD mínimo: barra de integridad del paquete
+- [x] `Package` tiene `integrity` (0-100) y señal `integrity_changed`
+- [x] Daño por impactos según la velocidad del choque (umbral mínimo para que roces leves no cuenten)
+- [x] Daño por caídas al vacío (zona de muerte) = explosión directa
+- [x] Al llegar a 0: explosión (partículas placeholder + sonido) y señal `package_destroyed`
+- [x] Jugador con muerte por caída al vacío
+- [x] `GameManager` (autoload): escucha derrota → pantalla "¡DESPEDIDOS!" → reiniciar
+- [x] HUD mínimo: barra de integridad del paquete
 
 **Hecho cuando:** se puede romper el paquete a golpes o tirarlo al vacío y la partida se reinicia.
 **Fuera de alcance:** multijugador, meta-progresión.
+
+> ✅ **v3 completada (2026-12-01).** Resumen:
+> - `Package`: `integrity` (0-100) con señales `integrity_changed`, `damaged` y `package_destroyed`.
+>   El daño sale del cambio brusco de velocidad en un choque (descontando gravedad y nuestras propias
+>   fuerzas): por debajo de 3,5 m/s no hace nada (soltarlo o rozar no cuenta), por encima resta
+>   7 puntos por m/s. Una caída de 3,5 m quita ~33; dos caídas de 6 m lo revientan. La caja se
+>   abolla según el daño, rebota con cada golpe y cruje.
+> - Explosión (`scenes/package/package_explosion.tscn`): trozos de cartón, fuego, humo, fogonazo,
+>   sonido y onda expansiva que lanza cajas y empuja a los jugadores cercanos.
+> - `DeathZone` (`scenes/hazards/`): bajo el agujero nuevo del nivel. Jugador que cae, muere (con
+>   grito incluido); paquete que cae, explota; cajas sueltas que caen, se borran.
+> - `GameManager` (autoload): registra jugadores y paquete; derrota si explota el paquete o si mueren
+>   todos los jugadores → pantalla "¡DESPEDIDOS!" (carta de RR. HH. + trombón triste) → reinicia.
+>   Daño, muerte y derrota solo los decide el servidor (`multiplayer.is_server()`), listo para la v4.
+> - HUD: barra de integridad arriba (verde → amarillo → rojo parpadeando) que tiembla con cada golpe.
+> - Nivel: agujero de 8 × 8 m al vacío con un puente estrecho.
+> - Los tests ahora son escenas (`godot --headless res://tools/tests/<test>.tscn`) para que carguen
+>   los autoloads: 18 de movimiento + 16 del paquete + 20 de integridad, todo OK.
 
 ---
 

@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 ## Test automático del movimiento del repartidor sobre TestLevel.
-## Uso:  godot --headless -s tools/tests/test_movement.gd
+## Uso:  godot --headless res://tools/tests/test_movement.tscn
 ## Simula input real (Input.action_press) y comprueba los números clave.
 
 var level: Node3D
@@ -8,13 +8,13 @@ var player: Player
 var failures: int = 0
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
 	level = (load("res://scenes/levels/test_level.tscn") as PackedScene).instantiate()
-	root.add_child(level)
+	get_tree().root.add_child(level)
 	player = level.get_node("Player") as Player
 	await _frames(10)
 
@@ -33,7 +33,7 @@ func _run() -> void:
 	print("RESULTADO: ", "TODO OK" if failures == 0 else "%d FALLOS" % failures)
 	_release_all()
 	level.free()
-	quit(1 if failures > 0 else 0)
+	get_tree().quit(1 if failures > 0 else 0)
 
 
 func _check(label: String, ok: bool, detail: String) -> void:
@@ -44,7 +44,7 @@ func _check(label: String, ok: bool, detail: String) -> void:
 
 func _frames(n: int) -> void:
 	for i in n:
-		await physics_frame
+		await get_tree().physics_frame
 
 
 func _release_all() -> void:
@@ -84,7 +84,7 @@ func _test_walk_and_sprint() -> void:
 	_release_all()
 	var frames_to_stop: int = 0
 	while _horizontal_speed() > 0.05 and frames_to_stop < 120:
-		await physics_frame
+		await get_tree().physics_frame
 		frames_to_stop += 1
 	_check("Frena con inercia (no en seco)", frames_to_stop > 5 and frames_to_stop < 30, "%d frames (%.2f s)" % [frames_to_stop, frames_to_stop / 60.0])
 
@@ -99,7 +99,7 @@ func _test_jump() -> void:
 	await _frames(2)
 	while not player.is_on_floor() and airtime < 200:
 		max_y = maxf(max_y, player.global_position.y)
-		await physics_frame
+		await get_tree().physics_frame
 		airtime += 1
 	_release_all()
 	_check("Salto completo", absf((max_y - base_y) - player.jump_height) < 0.12, "%.2f m de altura, %.2f s en el aire" % [max_y - base_y, airtime / 60.0])
@@ -112,7 +112,7 @@ func _test_jump() -> void:
 	await _frames(1)
 	while not player.is_on_floor():
 		max_y = maxf(max_y, player.global_position.y)
-		await physics_frame
+		await get_tree().physics_frame
 	_check("Salto corto (soltar pronto)", (max_y - base_y) < player.jump_height * 0.75, "%.2f m" % (max_y - base_y))
 
 
@@ -122,7 +122,7 @@ func _test_stairs(label: String, x: float, top: float, should_climb: bool) -> vo
 	Input.action_press(&"move_forward")
 	var max_y: float = 0.0
 	for i in 150:
-		await physics_frame
+		await get_tree().physics_frame
 		max_y = maxf(max_y, player.global_position.y)
 	_release_all()
 	if should_climb:
@@ -137,7 +137,7 @@ func _test_ramp(label: String, x: float, should_climb: bool) -> void:
 	Input.action_press(&"move_forward")
 	var max_y: float = 0.0
 	for i in 150:
-		await physics_frame
+		await get_tree().physics_frame
 		max_y = maxf(max_y, player.global_position.y)
 	_release_all()
 	if should_climb:
@@ -182,7 +182,7 @@ func _test_stamina() -> void:
 	Input.action_press(&"sprint")
 	var frames: int = 0
 	while not player.is_exhausted and frames < 600:
-		await physics_frame
+		await get_tree().physics_frame
 		frames += 1
 	_check("Se agota corriendo", player.is_exhausted, "a los %.1f s" % (frames / 60.0))
 	await _frames(30)
@@ -190,6 +190,6 @@ func _test_stamina() -> void:
 	_release_all()
 	frames = 0
 	while player.is_exhausted and frames < 600:
-		await physics_frame
+		await get_tree().physics_frame
 		frames += 1
 	_check("Se recupera", not player.is_exhausted, "a los %.1f s, stamina %.0f" % [frames / 60.0, player.stamina])

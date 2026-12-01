@@ -1,12 +1,13 @@
 extends SceneTree
-## Constructor de escenas: Input Map, materiales, Player, Package y TestLevel.
+## Constructor de escenas: Input Map, autoloads, materiales, Player, Package, explosión,
+## DeathZone, HUD, pantalla de derrota y TestLevel.
 ##
 ## Uso (desde la carpeta del proyecto):
 ##   godot --headless --import
 ##   godot --headless -s tools/build_scenes.gd
 ##
-## OJO: sobrescribe player.tscn, package.tscn y test_level.tscn. Si ya los has retocado
-## en el editor, no lo vuelvas a ejecutar (o haz copia antes).
+## OJO: sobrescribe todas esas escenas. Si ya las has retocado en el editor, no lo vuelvas
+## a ejecutar (o haz copia antes).
 
 const LAYER_WORLD: int = 1
 const LAYER_PLAYER: int = 2
@@ -21,6 +22,14 @@ const PLAYER_SCENE: String = "res://scenes/player/player.tscn"
 const LEVEL_SCENE: String = "res://scenes/levels/test_level.tscn"
 const PACKAGE_SCRIPT: String = "res://scripts/package/package.gd"
 const PACKAGE_SCENE: String = "res://scenes/package/package.tscn"
+const EXPLOSION_SCRIPT: String = "res://scripts/package/package_explosion.gd"
+const EXPLOSION_SCENE: String = "res://scenes/package/package_explosion.tscn"
+const DEATH_ZONE_SCRIPT: String = "res://scripts/hazards/death_zone.gd"
+const DEATH_ZONE_SCENE: String = "res://scenes/hazards/death_zone.tscn"
+const HUD_SCRIPT: String = "res://scripts/ui/hud.gd"
+const HUD_SCENE: String = "res://scenes/ui/hud.tscn"
+const DEFEAT_SCRIPT: String = "res://scripts/ui/defeat_screen.gd"
+const DEFEAT_SCENE: String = "res://scenes/ui/defeat_screen.tscn"
 
 var _owner: Node
 var _materials: Dictionary = {}
@@ -31,6 +40,10 @@ func _initialize() -> void:
 	_build_materials()
 	_build_player()
 	_build_package()
+	_build_explosion()
+	_build_death_zone()
+	_build_hud()
+	_build_defeat_screen()
 	_build_test_level()
 	print("build_scenes: OK")
 	quit()
@@ -80,6 +93,7 @@ func _setup_input_map() -> void:
 	_action("sprint", [_key(KEY_SHIFT), _joy_button(JOY_BUTTON_LEFT_STICK), _joy_button(JOY_BUTTON_LEFT_SHOULDER)])
 	_action("grab", [_key(KEY_E), _mouse(MOUSE_BUTTON_LEFT), _joy_button(JOY_BUTTON_RIGHT_SHOULDER)])
 	_action("interact", [_key(KEY_F), _mouse(MOUSE_BUTTON_RIGHT), _joy_button(JOY_BUTTON_X)])
+	ProjectSettings.set_setting("autoload/GameManager", "*res://scripts/autoload/game_manager.gd")
 	var err: Error = ProjectSettings.save()
 	assert(err == OK, "No se pudo guardar project.godot")
 
@@ -326,6 +340,8 @@ func _build_player() -> void:
 	_audio(audio, "Jump", jump_stream, -6.0)
 	_audio(audio, "Land", load("res://assets/audio/sfx/land.wav"), -2.0)
 	_audio(audio, "LandHeavy", load("res://assets/audio/sfx/land_heavy.wav"), 0.0)
+	var scream := _audio(audio, "Scream", load("res://assets/audio/sfx/fall_scream.wav"), 0.0)
+	scream.unit_size = 30.0
 
 	_save(root, PLAYER_SCENE)
 
@@ -430,8 +446,277 @@ func _build_package() -> void:
 	ResourceSaver.save(hits, "res://assets/audio/sfx/package_hits.tres")
 	_audio(audio, "Impact", load("res://assets/audio/sfx/package_hits.tres"), -2.0)
 	_audio(audio, "ImpactHeavy", load("res://assets/audio/sfx/package_hit_heavy.wav"), 0.0)
+	_audio(audio, "Crunch", load("res://assets/audio/sfx/package_crunch.wav"), -2.0)
 
 	_save(root, PACKAGE_SCENE)
+
+#endregion
+
+
+#region Explosión y DeathZone
+
+func _gradient(colors: Array, offsets: Array) -> GradientTexture1D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array(offsets)
+	g.colors = PackedColorArray(colors)
+	var tex := GradientTexture1D.new()
+	tex.gradient = g
+	return tex
+
+
+func _curve(points: Array) -> CurveTexture:
+	var c := Curve.new()
+	for pt: Vector2 in points:
+		c.add_point(pt)
+	var tex := CurveTexture.new()
+	tex.curve = c
+	return tex
+
+
+func _particle_material(color_alpha: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	if color_alpha:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return m
+
+
+func _particles(parent: Node, node_name: String, amount: int, lifetime: float, process: ParticleProcessMaterial, mesh: Mesh) -> GPUParticles3D:
+	var gp := GPUParticles3D.new()
+	gp.amount = amount
+	gp.lifetime = lifetime
+	gp.one_shot = true
+	gp.explosiveness = 0.95
+	gp.emitting = true
+	gp.process_material = process
+	gp.draw_pass_1 = mesh
+	gp.visibility_aabb = AABB(Vector3(-8, -4, -8), Vector3(16, 14, 16))
+	gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return _add(parent, gp, node_name)
+
+
+func _build_explosion() -> void:
+	var root := Node3D.new()
+	root.name = "PackageExplosion"
+	root.set_script(load(EXPLOSION_SCRIPT))
+	_owner = root
+
+	# Trozos de cartón.
+	var debris := ParticleProcessMaterial.new()
+	debris.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	debris.emission_sphere_radius = 0.5
+	debris.direction = Vector3.UP
+	debris.spread = 70.0
+	debris.initial_velocity_min = 4.0
+	debris.initial_velocity_max = 10.0
+	debris.gravity = Vector3(0, -12, 0)
+	debris.angular_velocity_min = -540.0
+	debris.angular_velocity_max = 540.0
+	debris.scale_min = 0.5
+	debris.scale_max = 1.6
+	var bit := _box_mesh(Vector3(0.24, 0.03, 0.18))
+	bit.material = _materials.cardboard
+	var debris_node := _particles(root, "Debris", 40, 2.6, debris, bit)
+	debris_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+	# Fogonazo de fuego.
+	var fire := ParticleProcessMaterial.new()
+	fire.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	fire.emission_sphere_radius = 0.4
+	fire.spread = 180.0
+	fire.initial_velocity_min = 1.5
+	fire.initial_velocity_max = 5.0
+	fire.gravity = Vector3(0, 3, 0)
+	fire.damping_min = 3.0
+	fire.damping_max = 5.0
+	fire.scale_min = 0.8
+	fire.scale_max = 1.6
+	fire.scale_curve = _curve([Vector2(0, 0.6), Vector2(0.2, 1.0), Vector2(1, 0.0)])
+	fire.color_ramp = _gradient([Color(0.95, 0.55, 0.08, 1), Color(0.85, 0.24, 0.02, 1), Color(0.45, 0.08, 0.02, 0.9), Color(0.15, 0.05, 0.02, 0)], [0.0, 0.25, 0.6, 1.0])
+	var fire_ball := _sphere_mesh(0.36)
+	fire_ball.material = _particle_material(true)
+	_particles(root, "Fire", 40, 0.8, fire, fire_ball)
+
+	# Humo.
+	var smoke := ParticleProcessMaterial.new()
+	smoke.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	smoke.emission_sphere_radius = 0.6
+	smoke.spread = 180.0
+	smoke.initial_velocity_min = 0.8
+	smoke.initial_velocity_max = 2.5
+	smoke.gravity = Vector3(0, 1.4, 0)
+	smoke.damping_min = 1.0
+	smoke.damping_max = 2.0
+	smoke.scale_min = 1.0
+	smoke.scale_max = 2.0
+	smoke.scale_curve = _curve([Vector2(0, 0.4), Vector2(1, 1.0)])
+	smoke.color_ramp = _gradient([Color(0.3, 0.28, 0.27, 0.0), Color(0.3, 0.28, 0.27, 0.75), Color(0.55, 0.53, 0.5, 0.0)], [0.0, 0.1, 1.0])
+	var puff := _sphere_mesh(0.6)
+	puff.material = _particle_material(true)
+	var smoke_node := _particles(root, "Smoke", 18, 2.8, smoke, puff)
+	smoke_node.explosiveness = 0.8
+
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(1.0, 0.6, 0.25)
+	flash.omni_range = 10.0
+	flash.light_energy = 0.0
+	flash.position = Vector3(0, 0.6, 0)
+	_add(root, flash, "Flash")
+
+	var sound := AudioStreamPlayer3D.new()
+	sound.stream = load("res://assets/audio/sfx/explosion.wav")
+	sound.unit_size = 20.0
+	_add(root, sound, "Sound")
+
+	_save(root, EXPLOSION_SCENE)
+
+
+func _build_death_zone() -> void:
+	var root := Area3D.new()
+	root.name = "DeathZone"
+	root.set_script(load(DEATH_ZONE_SCRIPT))
+	root.collision_layer = 0
+	root.collision_mask = LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
+	root.monitorable = false
+	_owner = root
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(200, 4, 200)
+	col.shape = shape
+	_add(root, col, "CollisionShape3D")
+	_save(root, DEATH_ZONE_SCENE)
+
+#endregion
+
+
+#region UI
+
+func _style(color: Color, radius: int, border: Color = Color.TRANSPARENT, border_width: int = 0) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	if border_width > 0:
+		sb.border_color = border
+		sb.set_border_width_all(border_width)
+	return sb
+
+
+func _ui_label(parent: Node, node_name: String, text: String, size: int, color: Color, outline: int = 0) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override(&"font_size", size)
+	l.add_theme_color_override(&"font_color", color)
+	if outline > 0:
+		l.add_theme_constant_override(&"outline_size", outline)
+		l.add_theme_color_override(&"font_outline_color", Color(0.06, 0.06, 0.08))
+	return _add(parent, l, node_name)
+
+
+func _build_hud() -> void:
+	var root := CanvasLayer.new()
+	root.name = "HUD"
+	root.set_script(load(HUD_SCRIPT))
+	_owner = root
+
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.offset_left = -210
+	panel.offset_right = 210
+	panel.offset_top = 18
+	panel.offset_bottom = 86
+	panel.unique_name_in_owner = true
+	var panel_style := _style(Color(0.07, 0.08, 0.12, 0.78), 10)
+	panel_style.set_content_margin_all(12)
+	panel.add_theme_stylebox_override(&"panel", panel_style)
+	_add(root, panel, "PackagePanel")
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override(&"separation", 6)
+	_add(panel, vbox, "VBox")
+	var row := HBoxContainer.new()
+	_add(vbox, row, "Row")
+	var name_label := _ui_label(row, "Name", "📦  PAQUETE · FRÁGIL", 18, Color(1, 0.92, 0.75), 4)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var value := _ui_label(row, "IntegrityValue", "100 %", 18, Color.WHITE, 4)
+	value.unique_name_in_owner = true
+
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 20)
+	bar.max_value = 100.0
+	bar.value = 100.0
+	bar.show_percentage = false
+	bar.add_theme_stylebox_override(&"background", _style(Color(0.2, 0.2, 0.25), 6))
+	bar.add_theme_stylebox_override(&"fill", _style(Color(0.35, 0.8, 0.35), 6))
+	bar.unique_name_in_owner = true
+	_add(vbox, bar, "IntegrityBar")
+
+	_save(root, HUD_SCENE)
+
+
+func _build_defeat_screen() -> void:
+	var root := CanvasLayer.new()
+	root.name = "DefeatScreen"
+	root.layer = 10
+	root.set_script(load(DEFEAT_SCRIPT))
+	_owner = root
+
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.05, 0.02, 0.02, 0.72)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_add(root, overlay, "Overlay")
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_add(root, center, "Center")
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(640, 0)
+	var paper := _style(Color(0.96, 0.93, 0.85), 6, Color(0.55, 0.45, 0.3), 2)
+	paper.set_content_margin_all(36)
+	paper.shadow_color = Color(0, 0, 0, 0.5)
+	paper.shadow_size = 18
+	card.add_theme_stylebox_override(&"panel", paper)
+	card.unique_name_in_owner = true
+	_add(center, card, "Card")
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override(&"separation", 14)
+	_add(card, vbox, "VBox")
+	var header := _ui_label(vbox, "Header", "ENVÍOS RAYO S.L. · Departamento de Recursos Humanos", 16, Color(0.35, 0.3, 0.25))
+	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title := _ui_label(vbox, "Title", "¡DESPEDIDOS!", 92, Color(0.82, 0.1, 0.08), 10)
+	title.add_theme_color_override(&"font_outline_color", Color(0.4, 0.03, 0.02))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.unique_name_in_owner = true
+	var reason := _ui_label(vbox, "Reason", "Motivo", 24, Color(0.12, 0.1, 0.1))
+	reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reason.autowrap_mode = TextServer.AUTOWRAP_WORD
+	reason.unique_name_in_owner = true
+	var memo := _ui_label(vbox, "Memo", "Lamentamos comunicarle que prescindimos de sus servicios con efecto inmediato.\nRecoja sus cosas. Bueno, no: vuelva al almacén, que hay otro paquete.\n\nFdo.: El Jefe", 17, Color(0.3, 0.27, 0.24))
+	memo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	memo.autowrap_mode = TextServer.AUTOWRAP_WORD
+
+	var button := Button.new()
+	button.text = "Volver al almacén   [Espacio / A]"
+	button.add_theme_font_size_override(&"font_size", 22)
+	button.custom_minimum_size = Vector2(0, 54)
+	button.add_theme_stylebox_override(&"normal", _style(Color(0.13, 0.17, 0.32), 8))
+	button.add_theme_stylebox_override(&"hover", _style(Color(0.2, 0.26, 0.46), 8))
+	button.add_theme_stylebox_override(&"pressed", _style(Color(0.08, 0.1, 0.2), 8))
+	button.add_theme_stylebox_override(&"focus", _style(Color(0, 0, 0, 0), 8, Color(1.0, 0.78, 0.14), 3))
+	button.add_theme_color_override(&"font_color", Color(1.0, 0.85, 0.3))
+	button.add_theme_color_override(&"font_hover_color", Color(1.0, 0.92, 0.5))
+	button.unique_name_in_owner = true
+	_add(vbox, button, "RestartButton")
+
+	var trombone := AudioStreamPlayer.new()
+	trombone.stream = load("res://assets/audio/sfx/sad_trombone.wav")
+	trombone.volume_db = -3.0
+	_add(root, trombone, "Trombone")
+
+	_save(root, DEFEAT_SCENE)
 
 #endregion
 
@@ -561,7 +846,12 @@ func _build_test_level() -> void:
 
 	# --- Suelo y bordes ---
 	var geo: Node3D = _add(root, Node3D.new(), "Geometry")
-	_block(geo, "Floor", Vector3(90, 1, 90), Vector3(0, -0.5, 0), _materials.floor)
+	# Suelo en 4 trozos dejando un agujero al vacío de 8 × 8 m (x -38..-30, z -38..-30).
+	_block(geo, "FloorWest", Vector3(7, 1, 90), Vector3(-41.5, -0.5, 0), _materials.floor)
+	_block(geo, "FloorEast", Vector3(75, 1, 90), Vector3(7.5, -0.5, 0), _materials.floor)
+	_block(geo, "FloorNorth", Vector3(8, 1, 7), Vector3(-34, -0.5, -41.5), _materials.floor)
+	_block(geo, "FloorSouth", Vector3(8, 1, 75), Vector3(-34, -0.5, 7.5), _materials.floor)
+	_block(geo, "PitBridge", Vector3(1.4, 0.25, 8.6), Vector3(-34, -0.125, -34), _materials.ramp)
 	# Muros de 3 m: aún no hay muerte por caída (v3), así que mejor no poder salir.
 	_block(geo, "WallNorth", Vector3(92, 3, 1), Vector3(0, 1.5, -45.5), _materials.wall)
 	_block(geo, "WallSouth", Vector3(92, 3, 1), Vector3(0, 1.5, 45.5), _materials.wall)
@@ -569,7 +859,7 @@ func _build_test_level() -> void:
 	_block(geo, "WallEast", Vector3(1, 3, 90), Vector3(45.5, 1.5, 0), _materials.wall)
 
 	var labels: Node3D = _add(root, Node3D.new(), "Labels")
-	_label(labels, "Title", "EL PAQUETE\nZona de pruebas · v2", Vector3(2.5, 6.5, -16), 128)
+	_label(labels, "Title", "EL PAQUETE\nZona de pruebas · v3", Vector3(2.5, 6.5, -16), 128)
 
 	# --- Rampas (oeste) ---
 	var ramps: Node3D = _add(geo, Node3D.new(), "Ramps")
@@ -661,6 +951,15 @@ func _build_test_level() -> void:
 	var package: Node3D = (load(PACKAGE_SCENE) as PackedScene).instantiate()
 	package.position = Vector3(0, 0.5, 0.5)
 	_add(root, package, "Package")
+
+	_label(labels, "PitLabel", "¡VACÍO!\n(paquete que cae, paquete que explota)", Vector3(-34, 3.2, -29.5), 52)
+	_label(labels, "DropLabel", "Tíralo desde aquí arriba\npara probar los golpes", Vector3(18, 4.4, -30.0), 44)
+
+	# --- v3: el vacío, el HUD ---
+	var death_zone: Node3D = (load(DEATH_ZONE_SCENE) as PackedScene).instantiate()
+	death_zone.position = Vector3(0, -8, 0)
+	_add(root, death_zone, "DeathZone")
+	_add(root, (load(HUD_SCENE) as PackedScene).instantiate(), "HUD")
 
 	# --- Jugador ---
 	var spawn := Marker3D.new()

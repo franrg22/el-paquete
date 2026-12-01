@@ -117,6 +117,73 @@ def package_hit(heavy: bool, variant: int) -> np.ndarray:
     return 1.0 * body + 0.45 * box + 0.6 * slap
 
 
+def crunch() -> np.ndarray:
+    """El paquete se daña: cartón aplastándose."""
+    n = int(0.3 * SR)
+    t = np.arange(n) / SR
+    gate = (rng.uniform(0, 1, n) > 0.7).astype(float)
+    crackle = bandpass(rng.uniform(-1, 1, n) * gate, 900, 5000) * env(n, 0.002, 0.09)
+    thud = np.sin(2 * np.pi * 90 * t) * env(n, 0.001, 0.05)
+    return 0.9 * crackle + 0.8 * thud
+
+
+def bandpass(x: np.ndarray, low: float, high: float) -> np.ndarray:
+    return highpass(lowpass(x, high), low)
+
+
+def explosion() -> np.ndarray:
+    """Explosión cartoon: golpe grave + rugido de ruido + chisporroteo."""
+    n = int(1.6 * SR)
+    t = np.arange(n) / SR
+    freq = 30 + 110 * np.exp(-t * 7)
+    boom = np.sin(2 * np.pi * np.cumsum(freq) / SR) * env(n, 0.002, 0.35)
+    roar = lowpass(rng.uniform(-1, 1, n), 900) * env(n, 0.003, 0.5)
+    crackle = highpass(rng.uniform(-1, 1, n) * (rng.uniform(0, 1, n) > 0.985), 2000) * env(n, 0.05, 0.4)
+    out = 1.2 * boom + 1.0 * roar + 0.8 * crackle
+    return np.tanh(out * 1.5)
+
+
+def scream() -> np.ndarray:
+    """"¡Aaaaah!" cayendo al vacío: diente de sierra con formantes de la A, bajando de tono."""
+    n = int(1.4 * SR)
+    t = np.arange(n) / SR
+    f0 = 420 * np.exp(-t * 0.45) * (1 + 0.02 * np.sin(2 * np.pi * 6 * t))
+    phase = 2 * np.pi * np.cumsum(f0) / SR
+    voice = np.zeros(n)
+    for h in range(1, 18):
+        fh = f0 * h
+        # Formantes aproximados de la "a": ~800 Hz y ~1200 Hz.
+        w = np.exp(-((fh - 800) / 260) ** 2) + 0.7 * np.exp(-((fh - 1200) / 300) ** 2) + 0.15 / h
+        voice += w * np.sin(h * phase)
+    fade = np.clip(1 - t / t[-1], 0, 1) ** 0.6
+    return voice * env(n, 0.03, 10.0) * fade
+
+
+def sad_trombone() -> np.ndarray:
+    """Trombón triste para la pantalla de despido: wah-wah-wah-waaaah."""
+    notes = [(233.1, 0.42), (220.0, 0.42), (207.7, 0.42), (196.0, 1.5)]
+    out = []
+    for i, (f, dur) in enumerate(notes):
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        vib = np.ones(n)
+        if i == 3:
+            vib += 0.025 * np.sin(2 * np.pi * 5.5 * t) * np.clip(t - 0.25, 0, None) * 2
+        phase = 2 * np.pi * np.cumsum(f * vib) / SR
+        saw = sum(np.sin(h * phase) / h for h in range(1, 14))
+        # "Wah": el filtro se abre y se cierra en cada nota.
+        wah = np.zeros(n)
+        block = 256
+        for k in range(0, n, block):
+            pos = k / n
+            cutoff = 400 + 1600 * np.sin(np.pi * min(pos * (1.6 if i < 3 else 0.6), 1.0))
+            wah[k:k + block] = lowpass(saw[k:k + block], cutoff)
+        a = env(n, 0.03, dur * (0.5 if i < 3 else 0.9))
+        out.append(wah * a)
+        out.append(np.zeros(int(0.04 * SR)))
+    return np.concatenate(out)
+
+
 if __name__ == "__main__":
     for k in range(4):
         save(f"footstep_{k + 1:02d}.wav", footstep(k), 0.7)
@@ -128,3 +195,7 @@ if __name__ == "__main__":
     for k in range(3):
         save(f"package_hit_{k + 1:02d}.wav", package_hit(False, k), 0.8)
     save("package_hit_heavy.wav", package_hit(True, 0), 0.95)
+    save("package_crunch.wav", crunch(), 0.85)
+    save("explosion.wav", explosion(), 0.95)
+    save("fall_scream.wav", scream(), 0.7)
+    save("sad_trombone.wav", sad_trombone(), 0.75)

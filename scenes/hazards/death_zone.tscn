@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/death_zone.gd" id="1_njabc"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7gtef"]
+size = Vector3(200, 4, 200)
+
+[node name="DeathZone" type="Area3D" unique_id=1942252891]
+collision_layer = 0
+collision_mask = 14
+monitorable = false
+script = ExtResource("1_njabc")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=79452921]
+shape = SubResource("BoxShape3D_7gtef")

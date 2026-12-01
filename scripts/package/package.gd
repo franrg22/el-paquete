@@ -7,12 +7,21 @@ extends RigidBody3D
 ## otro muelle suave mantiene la caja derecha y otra fuerza compensa su peso. Así se
 ## balancea, choca y se puede caer de forma natural.
 ##
+## v3: integridad (0-100). Los golpes fuertes la bajan según el cambio brusco de velocidad;
+## caer al vacío lo hace explotar directamente. A 0, explota.
+##
 ## Pensado para red (v4): agarrar/soltar entra por [method request_grab] y
-## [method request_release], que validan. En red, solo el host los ejecutará.
+## [method request_release], que validan. El daño solo lo calcula el servidor/host.
 
 signal grabbed(player: Player, point_index: int)
 ## reason: "released" (soltado), "thrown" (lanzado), "stretched" (enganchado y estirado).
 signal released(player: Player, point_index: int, reason: StringName)
+signal integrity_changed(current: float, maximum: float)
+signal damaged(amount: float)
+## cause: "impacts" (a golpes) o "void" (caída al vacío).
+signal package_destroyed(cause: StringName)
+
+const EXPLOSION_SCENE: String = "res://scenes/package/package_explosion.tscn"
 
 @export_group("Sujeción")
 ## Rigidez del muelle que lleva el agarre hacia las manos (por kg).
@@ -28,11 +37,22 @@ signal released(player: Player, point_index: int, reason: StringName)
 ## …durante este tiempo, el paquete se suelta solo.
 @export var break_time: float = 0.45
 
+@export_group("Integridad")
+@export var max_integrity: float = 100.0
+## Cambio brusco de velocidad (m/s) a partir del cual un golpe hace daño. Por debajo, son roces.
+@export var damage_threshold: float = 3.5
+## Daño por cada m/s por encima del umbral.
+@export var damage_per_speed: float = 7.0
+## Abolladura visual máxima (la caja se aplasta un poco según el daño).
+@export_range(0.0, 0.3) var max_dent: float = 0.12
+
 @export_group("Impactos")
 ## Cambio de velocidad mínimo (m/s) para que un golpe suene.
 @export var impact_sound_threshold: float = 1.2
 @export var heavy_impact_threshold: float = 5.0
 
+var integrity: float = 100.0
+var is_destroyed: bool = false
 ## Portadores actuales: índice de punto de agarre -> Player.
 var holders: Dictionary = {}
 var grab_points: Array[Marker3D] = []
@@ -44,6 +64,10 @@ var _impact_cooldown: float = 0.0
 var _highlighted_point: int = -1
 var _inertia_factor: float = 0.2
 var _half_extent: float = 0.6
+## Fuerza que aplicamos nosotros en el último frame (para no confundirla con un golpe).
+var _applied_force: Vector3 = Vector3.ZERO
+var _skip_impact_frames: int = 0
+var _punch: float = 0.0
 
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var prompt: Label3D = $GrabPrompt
@@ -51,6 +75,8 @@ var _half_extent: float = 0.6
 @onready var throw_audio: AudioStreamPlayer3D = $Audio/Throw
 @onready var impact_audio: AudioStreamPlayer3D = $Audio/Impact
 @onready var impact_heavy_audio: AudioStreamPlayer3D = $Audio/ImpactHeavy
+@onready var crunch_audio: AudioStreamPlayer3D = $Audio/Crunch
+@onready var visual: Node3D = $Visual
 
 
 func _ready() -> void:
@@ -65,15 +91,21 @@ func _ready() -> void:
 		_half_extent = maxf(box.size.x, box.size.z) * 0.5
 	contact_monitor = true
 	max_contacts_reported = 4
-	body_entered.connect(_on_body_entered)
+	integrity = max_integrity
 	set_highlight(-1)
+	GameManager.register_package(self)
 
 
 func _physics_process(delta: float) -> void:
+	if is_destroyed:
+		return
 	_impact_cooldown -= delta
+	_detect_impact(delta)
+	_update_visual(delta)
 	_clear_pending_exceptions()
 	if _highlighted_point >= 0:
 		prompt.global_position = get_grab_point_global(_highlighted_point) + Vector3.UP * 0.55
+	_applied_force = Vector3.ZERO
 	if not holders.is_empty():
 		_apply_hold_forces(delta)
 	_last_velocity = linear_velocity
@@ -134,6 +166,7 @@ func request_release(player: Player, throw_velocity: Vector3 = Vector3.ZERO) -> 
 			if throw_velocity != Vector3.ZERO:
 				reason = &"thrown"
 				apply_central_impulse(throw_velocity * mass)
+				_skip_impact_frames = 2 # El lanzamiento no es un golpe.
 				throw_audio.play()
 			_release_point(index, reason)
 			return
@@ -177,11 +210,14 @@ func _apply_hold_forces(delta: float) -> void:
 		var spring: Vector3 = (error * hold_stiffness + (player.velocity - point_velocity) * hold_damping) * share_mass
 		spring = spring.limit_length(player.carry_strength)
 		apply_force(spring, r)
+		_applied_force += spring
 		# Acción-reacción: si el paquete se queda atrás o se engancha, tira del jugador.
 		player.apply_carry_reaction(-spring)
 
 		# 2) Compensar el peso (hasta lo que el jugador pueda levantar).
-		apply_central_force(Vector3.UP * minf(share_mass * gravity, player.lift_strength))
+		var lift: Vector3 = Vector3.UP * minf(share_mass * gravity, player.lift_strength)
+		apply_central_force(lift)
+		_applied_force += lift
 
 		# 3) Orientación: caja derecha y con la cara agarrada mirando al portador.
 		torque += _orientation_torque(player, index) / carriers
@@ -247,19 +283,75 @@ func _clear_pending_exceptions() -> void:
 #endregion
 
 
-#region Golpes
+#region Golpes, daño y explosión
 
-func _on_body_entered(_body: Node) -> void:
-	if _impact_cooldown > 0.0:
+## Detecta golpes comparando el cambio de velocidad real con el que esperábamos
+## (gravedad + nuestras fuerzas). Lo que sobra es lo que ha hecho un choque.
+func _detect_impact(delta: float) -> void:
+	if _skip_impact_frames > 0:
+		_skip_impact_frames -= 1
 		return
-	var impact: float = (_last_velocity - linear_velocity).length()
-	if impact < impact_sound_threshold:
+	if get_contact_count() == 0:
 		return
-	_impact_cooldown = 0.08
+	var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity")) * gravity_scale
+	var expected: Vector3 = (Vector3.DOWN * gravity + _applied_force / mass) * delta
+	var impact: float = ((linear_velocity - _last_velocity) - expected).length()
+	if impact < impact_sound_threshold or _impact_cooldown > 0.0:
+		return
+	_impact_cooldown = 0.1
+	_play_impact_sound(impact)
+	if impact > damage_threshold:
+		apply_damage((impact - damage_threshold) * damage_per_speed)
+
+
+func _play_impact_sound(impact: float) -> void:
 	if impact >= heavy_impact_threshold:
 		impact_heavy_audio.play()
 	else:
 		impact_audio.volume_db = linear_to_db(clampf(impact / heavy_impact_threshold, 0.25, 1.0))
 		impact_audio.play()
+
+
+## Resta integridad. En red solo lo ejecuta el host (v4 lo sincronizará).
+func apply_damage(amount: float) -> void:
+	if is_destroyed or amount <= 0.0 or not multiplayer.is_server():
+		return
+	integrity = maxf(integrity - amount, 0.0)
+	_punch = clampf(amount / 25.0, 0.15, 0.6)
+	crunch_audio.play()
+	damaged.emit(amount)
+	integrity_changed.emit(integrity, max_integrity)
+	if integrity <= 0.0:
+		destroy.call_deferred(&"impacts")
+
+
+## Caer al vacío = explosión directa.
+func fall_into_void() -> void:
+	if not is_destroyed and multiplayer.is_server():
+		integrity = 0.0
+		integrity_changed.emit(integrity, max_integrity)
+		destroy(&"void")
+
+
+func destroy(cause: StringName) -> void:
+	if is_destroyed:
+		return
+	is_destroyed = true
+	for index: int in holders.keys():
+		_release_point(index, &"destroyed")
+	var explosion: Node3D = (load(EXPLOSION_SCENE) as PackedScene).instantiate()
+	get_parent().add_child(explosion)
+	explosion.global_position = global_position
+	package_destroyed.emit(cause)
+	queue_free()
+
+
+## Abolladura según el daño + "golpe" elástico al recibir un impacto.
+func _update_visual(delta: float) -> void:
+	_punch = move_toward(_punch, 0.0, delta * 2.5)
+	var damage_ratio: float = 1.0 - integrity / max_integrity
+	var squash: float = damage_ratio * max_dent + sin(_punch * 40.0) * _punch * 0.15
+	visual.scale = Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5)
+	visual.position.y = -squash * 0.5 # La base sigue apoyada.
 
 #endregion

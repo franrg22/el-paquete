@@ -102,6 +102,10 @@ func _process(delta: float) -> void:
 			pitch -= look.y * gamepad_sensitivity * delta * y_sign
 			_clamp_pitch()
 
+	# Si el repartidor ha muerto (caído al vacío), la cámara se queda mirando el hueco.
+	if target is Player and (target as Player).is_dead:
+		return
+
 	# Seguimiento suavizado (sobre la posición interpolada para que no tiemble).
 	var goal: Vector3 = target.get_global_transform_interpolated().origin + Vector3.UP * follow_height
 	var pos: Vector3 = global_position

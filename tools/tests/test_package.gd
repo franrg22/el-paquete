@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 ## Test automático del paquete (v2): agarrar, llevar, soltar, lanzar y engancharse.
-## Uso:  godot --headless -s tools/tests/test_package.gd
+## Uso:  godot --headless res://tools/tests/test_package.tscn
 
 var level: Node3D
 var player: Player
@@ -9,13 +9,13 @@ var failures: int = 0
 var last_release_reason: StringName = &""
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
 	level = (load("res://scenes/levels/test_level.tscn") as PackedScene).instantiate()
-	root.add_child(level)
+	get_tree().root.add_child(level)
 	player = level.get_node("Player") as Player
 	package = level.get_node("Package") as Package
 	package.released.connect(func(_p: Player, _i: int, reason: StringName) -> void: last_release_reason = reason)
@@ -31,7 +31,7 @@ func _run() -> void:
 	print("RESULTADO: ", "TODO OK" if failures == 0 else "%d FALLOS" % failures)
 	_release_all()
 	level.free()
-	quit(1 if failures > 0 else 0)
+	get_tree().quit(1 if failures > 0 else 0)
 
 
 func _check(label: String, ok: bool, detail: String) -> void:
@@ -42,7 +42,7 @@ func _check(label: String, ok: bool, detail: String) -> void:
 
 func _frames(n: int) -> void:
 	for i in n:
-		await physics_frame
+		await get_tree().physics_frame
 
 
 func _release_all() -> void:
@@ -97,7 +97,7 @@ func _test_carry() -> void:
 	var min_height: float = INF
 	var max_gap: float = 0.0
 	for i in 150:
-		await physics_frame
+		await get_tree().physics_frame
 		if i > 60:
 			min_height = minf(min_height, package.global_position.y)
 			max_gap = maxf(max_gap, _horizontal(package.global_position - player.global_position).length())
@@ -145,7 +145,7 @@ func _test_snag() -> void:
 	last_release_reason = &""
 	Input.action_press(&"move_forward") # Cámara girada 180°: "adelante" es +Z.
 	for i in 240:
-		await physics_frame
+		await get_tree().physics_frame
 		if player.held_package == null:
 			break
 	await _frames(60)
