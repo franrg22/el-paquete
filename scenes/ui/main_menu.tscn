@@ -1,0 +1,364 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_sl1te"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fe2o3"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.1, 0.1, 0.13, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.3, 0.36, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1g8jr"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.1, 0.1, 0.13, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.78, 0.24, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_m1kxf"]
+bg_color = Color(1, 0.78, 0.24, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x2yvf"]
+bg_color = Color(0.85, 0.663, 0.204, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uhagc"]
+bg_color = Color(1, 0.8064, 0.3312, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btxxm"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.85, 0.35, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wb0q5"]
+bg_color = Color(0.16, 0.17, 0.22, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_q85j6"]
+bg_color = Color(0.136, 0.1445, 0.187, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8g5eo"]
+bg_color = Color(0.2608, 0.2696, 0.3136, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7suek"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.85, 0.35, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_otr3d"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.1, 0.1, 0.13, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.3, 0.36, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8ekit"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.1, 0.1, 0.13, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.78, 0.24, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_n4uci"]
+bg_color = Color(0.16, 0.17, 0.22, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_877pj"]
+bg_color = Color(0.136, 0.1445, 0.187, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ayp64"]
+bg_color = Color(0.2608, 0.2696, 0.3136, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y2j7i"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.85, 0.35, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y1h5l"]
+bg_color = Color(0.16, 0.17, 0.22, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pw24t"]
+bg_color = Color(0.136, 0.1445, 0.187, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5dct7"]
+bg_color = Color(0.2608, 0.2696, 0.3136, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qilvv"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.85, 0.35, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="MainMenu" type="Control" unique_id=1895982178]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_sl1te")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1404598578]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.09, 0.09, 0.106, 1)
+
+[node name="Band" type="ColorRect" parent="." unique_id=166749525]
+layout_mode = 0
+offset_left = -200.0
+offset_top = 120.0
+offset_right = 2200.0
+offset_bottom = 240.0
+rotation = -0.10471976
+color = Color(1, 0.78, 0.24, 0.12)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=803597155]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBox" type="VBoxContainer" parent="Center" unique_id=179667435]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Overline" type="Label" parent="Center/VBox" unique_id=1688184113]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 0.78, 0.24, 1)
+text = "ENVÍOS RAYO S.L. PRESENTA"
+horizontal_alignment = 1
+
+[node name="Title" type="Label" parent="Center/VBox" unique_id=1779096916]
+layout_mode = 2
+theme_override_font_sizes/font_size = 96
+theme_override_colors/font_color = Color(0.96, 0.93, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.06, 0.08, 1)
+theme_override_constants/outline_size = 12
+text = "EL PAQUETE"
+horizontal_alignment = 1
+
+[node name="Tagline" type="Label" parent="Center/VBox" unique_id=1730141992]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.7, 0.68, 0.63, 1)
+text = "El mundo se acaba. Tu turno, no."
+horizontal_alignment = 1
+
+[node name="Gap" type="Control" parent="Center/VBox" unique_id=1760980148]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+
+[node name="NameCaption" type="Label" parent="Center/VBox" unique_id=347495792]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.7, 0.68, 0.63, 1)
+text = "Tu nombre de repartidor"
+
+[node name="NameEdit" type="LineEdit" parent="Center/VBox" unique_id=1105623370]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_fe2o3")
+theme_override_styles/focus = SubResource("StyleBoxFlat_1g8jr")
+theme_override_font_sizes/font_size = 20
+text = "Repartidor"
+placeholder_text = "Repartidor"
+
+[node name="SoloButton" type="Button" parent="Center/VBox" unique_id=209056026]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_m1kxf")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_x2yvf")
+theme_override_styles/hover = SubResource("StyleBoxFlat_uhagc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btxxm")
+theme_override_colors/font_color = Color(0.1, 0.08, 0.05, 1)
+theme_override_colors/font_focus_color = Color(0.1, 0.08, 0.05, 1)
+theme_override_colors/font_pressed_color = Color(0.1, 0.08, 0.05, 1)
+theme_override_colors/font_hover_color = Color(0.1, 0.08, 0.05, 1)
+theme_override_font_sizes/font_size = 22
+text = "Jugar solo"
+
+[node name="HostButton" type="Button" parent="Center/VBox" unique_id=1419919172]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_wb0q5")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_q85j6")
+theme_override_styles/hover = SubResource("StyleBoxFlat_8g5eo")
+theme_override_styles/focus = SubResource("StyleBoxFlat_7suek")
+theme_override_colors/font_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_colors/font_focus_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_colors/font_pressed_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_colors/font_hover_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_font_sizes/font_size = 22
+text = "Crear partida (hasta 4)"
+
+[node name="JoinRow" type="HBoxContainer" parent="Center/VBox" unique_id=1106205456]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="IpEdit" type="LineEdit" parent="Center/VBox/JoinRow" unique_id=1776218207]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_otr3d")
+theme_override_styles/focus = SubResource("StyleBoxFlat_8ekit")
+theme_override_font_sizes/font_size = 20
+placeholder_text = "IP del host (p. ej. 192.168.1.20)"
+
+[node name="JoinButton" type="Button" parent="Center/VBox/JoinRow" unique_id=692629259]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_n4uci")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_877pj")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ayp64")
+theme_override_styles/focus = SubResource("StyleBoxFlat_y2j7i")
+theme_override_colors/font_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_colors/font_focus_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_colors/font_pressed_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_colors/font_hover_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_font_sizes/font_size = 22
+text = "Unirse"
+
+[node name="QuitButton" type="Button" parent="Center/VBox" unique_id=1187633]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_y1h5l")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_pw24t")
+theme_override_styles/hover = SubResource("StyleBoxFlat_5dct7")
+theme_override_styles/focus = SubResource("StyleBoxFlat_qilvv")
+theme_override_colors/font_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_colors/font_focus_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_colors/font_pressed_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_colors/font_hover_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_font_sizes/font_size = 22
+text = "Salir"
+
+[node name="Status" type="Label" parent="Center/VBox" unique_id=966207578]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.6, 0.45, 1)
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Hint" type="Label" parent="Center/VBox" unique_id=1299431231]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.5, 0.49, 0.47, 1)
+text = "Para jugar con amigos: uno crea la partida y los demás se unen con su IP (misma red o VPN)."
+horizontal_alignment = 1
+autowrap_mode = 2

@@ -4,11 +4,18 @@
 
 Juego 3D cooperativo (1-4 jugadores) en Godot 4.7 + Jolt. Ver [ROADMAP.md](ROADMAP.md).
 
-**Estado:** v3 terminada (repartidor, llevar el paquete, integridad, explosión y "¡DESPEDIDOS!").
+**Estado:** v4 terminada: multijugador online de 1 a 4 jugadores.
 
 ## Abrir
 1. Godot 4.7 → *Importar* → elige `project.godot`.
-2. **F5** para jugar (arranca en `scenes/levels/test_level.tscn`).
+2. **F5** para jugar: arranca en el menú (Jugar solo / Crear partida / Unirse).
+
+## Jugar con amigos
+- Uno pulsa **Crear partida**; arriba a la izquierda verá su IP.
+- Los demás escriben esa IP y pulsan **Unirse** (misma red, o una VPN tipo Tailscale/ZeroTier;
+  por Internet sin VPN hay que abrir el puerto UDP 7777 en el router del host).
+- **Probar en tu PC**: Godot → *Debug → Customize Run Instances…* → activa varias instancias y pon
+  en *Launch Arguments* `-- --host` en la primera y `-- --join=127.0.0.1` en las otras.
 
 ## Controles
 | Acción | Teclado / ratón | Mando |
@@ -46,5 +53,6 @@ python tools/blender/build_models.py assets/models arte/blender
 - `build_scenes.gd`: generó el Input Map, el autoload y todas las escenas (`godot --headless -s tools/build_scenes.gd`).
   **No lo vuelvas a ejecutar** si has tocado escenas en el editor, porque las sobrescribe.
 - `tests/`: tests automáticos como escenas, p. ej. `godot --headless res://tools/tests/test_integrity.tscn`
-  (también se pueden abrir en el editor y lanzar con F6).
+  (también se pueden abrir en el editor y lanzar con F6). El de red necesita dos procesos:
+  `-- --role=host` y `-- --role=client` (ver cabecera de `test_network.gd`).
 - `screenshots.tscn`: saca capturas del nivel de pruebas.

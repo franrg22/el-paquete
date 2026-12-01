@@ -54,39 +54,39 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[node name="DefeatScreen" type="CanvasLayer" unique_id=1866714606]
+[node name="DefeatScreen" type="CanvasLayer" unique_id=752405142]
 layer = 10
 script = ExtResource("1_8xv38")
 
-[node name="Overlay" type="ColorRect" parent="." unique_id=1672852795]
+[node name="Overlay" type="ColorRect" parent="." unique_id=511529328]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.05, 0.02, 0.02, 0.72)
 
-[node name="Center" type="CenterContainer" parent="." unique_id=1628941149]
+[node name="Center" type="CenterContainer" parent="." unique_id=1161948695]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Card" type="PanelContainer" parent="Center" unique_id=498699545]
+[node name="Card" type="PanelContainer" parent="Center" unique_id=1015963047]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(640, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_vqqqx")
 
-[node name="VBox" type="VBoxContainer" parent="Center/Card" unique_id=1716575879]
+[node name="VBox" type="VBoxContainer" parent="Center/Card" unique_id=681312040]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Header" type="Label" parent="Center/Card/VBox" unique_id=1709112246]
+[node name="Header" type="Label" parent="Center/Card/VBox" unique_id=706573529]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.35, 0.3, 0.25, 1)
 text = "ENVÍOS RAYO S.L. · Departamento de Recursos Humanos"
 horizontal_alignment = 1
 
-[node name="Title" type="Label" parent="Center/Card/VBox" unique_id=1233698277]
+[node name="Title" type="Label" parent="Center/Card/VBox" unique_id=272851144]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 92
@@ -96,7 +96,7 @@ theme_override_constants/outline_size = 10
 text = "¡DESPEDIDOS!"
 horizontal_alignment = 1
 
-[node name="Reason" type="Label" parent="Center/Card/VBox" unique_id=1503868862]
+[node name="Reason" type="Label" parent="Center/Card/VBox" unique_id=266383980]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
@@ -105,7 +105,7 @@ text = "Motivo"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="Memo" type="Label" parent="Center/Card/VBox" unique_id=1541510941]
+[node name="Memo" type="Label" parent="Center/Card/VBox" unique_id=1868013346]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.3, 0.27, 0.24, 1)
@@ -116,7 +116,7 @@ Fdo.: El Jefe"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="RestartButton" type="Button" parent="Center/Card/VBox" unique_id=309193403]
+[node name="RestartButton" type="Button" parent="Center/Card/VBox" unique_id=491897658]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
@@ -129,6 +129,15 @@ theme_override_colors/font_hover_color = Color(1, 0.92, 0.5, 1)
 theme_override_font_sizes/font_size = 22
 text = "Volver al almacén   [Espacio / A]"
 
-[node name="Trombone" type="AudioStreamPlayer" parent="." unique_id=1124652797]
+[node name="ExitButton" type="Button" parent="Center/Card/VBox" unique_id=1497543689]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.3, 0.25, 1)
+theme_override_colors/font_hover_color = Color(0.6, 0.15, 0.1, 1)
+theme_override_font_sizes/font_size = 17
+text = "Salir al menú"
+flat = true
+
+[node name="Trombone" type="AudioStreamPlayer" parent="." unique_id=2054130554]
 stream = ExtResource("2_db0v4")
 volume_db = -3.0

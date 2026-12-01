@@ -15,7 +15,7 @@ func _ready() -> void:
 func _run() -> void:
 	level = (load("res://scenes/levels/test_level.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(level)
-	player = level.get_node("Player") as Player
+	player = level.get_node("Players/1") as Player
 	await _frames(10)
 
 	await _test_walk_and_sprint()

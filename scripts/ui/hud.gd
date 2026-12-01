@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## HUD mínimo (v3): barra de integridad del paquete arriba en el centro.
 ## Baja con animación, cambia de color (verde → amarillo → rojo) y tiembla con cada golpe.
+## v4: arriba a la izquierda, los jugadores conectados (con su color) y, si eres host, tu IP.
 
 @export var color_ok: Color = Color(0.35, 0.8, 0.35)
 @export var color_warning: Color = Color(1.0, 0.75, 0.15)
@@ -18,6 +19,10 @@ var _pulse: float = 0.0
 @onready var panel: Control = %PackagePanel
 @onready var bar: ProgressBar = %IntegrityBar
 @onready var value_label: Label = %IntegrityValue
+@onready var net_info: RichTextLabel = %NetInfo
+@onready var connecting: Label = %Connecting
+
+var _net_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -62,5 +67,36 @@ func _process(delta: float) -> void:
 		color = color_warning
 	_fill_style.bg_color = color
 
+	_net_timer -= delta
+	if _net_timer <= 0.0:
+		_net_timer = 0.5
+		_update_net_info()
+
 	_shake = move_toward(_shake, 0.0, delta * 2.5)
 	panel.position = _base_position + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 10.0
+
+
+func _update_net_info() -> void:
+	var online: bool = NetworkManager.is_online()
+	net_info.visible = online
+	connecting.visible = online and not multiplayer.is_server() and GameManager.get_local_player() == null
+	if not online:
+		return
+	var lines := PackedStringArray()
+	if multiplayer.is_server():
+		var ips: PackedStringArray = NetworkManager.get_local_ips()
+		var ip_text: String = ", ".join(ips) if not ips.is_empty() else "127.0.0.1"
+		lines.append("[b]Eres el host[/b] · IP: %s · puerto %d" % [ip_text, NetworkManager.port])
+	else:
+		lines.append("[b]Conectado[/b] al host")
+	var players: Array[Player] = GameManager.players.duplicate()
+	players.sort_custom(func(a: Player, b: Player) -> bool: return a.color_index < b.color_index)
+	for p: Player in players:
+		if not is_instance_valid(p):
+			continue
+		var color: Color = Player.UNIFORM_COLORS[p.color_index % Player.UNIFORM_COLORS.size()].lightened(0.35)
+		var tag: String = " (tú)" if p.is_local else ""
+		var state: String = " · 💀" if p.is_dead else (" · 📦" if p.carry_point >= 0 else "")
+		lines.append("[color=#%s]●[/color] %s%s%s" % [color.to_html(false), p.player_name, tag, state])
+	lines.append("%d/%d jugadores" % [players.size(), NetworkManager.MAX_PLAYERS])
+	net_info.text = "\n".join(lines)

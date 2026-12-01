@@ -18,7 +18,7 @@ func _run() -> void:
 	level = (load("res://scenes/levels/test_level.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(level)
 	get_tree().current_scene = level
-	player = level.get_node("Player") as Player
+	player = level.get_node("Players/1") as Player
 	package = level.get_node("Package") as Package
 	for i in 30: await get_tree().physics_frame
 

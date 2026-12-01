@@ -54,7 +54,7 @@ func _level() -> Node:
 
 
 func _player() -> Player:
-	return _level().get_node("Player") as Player
+	return _level().get_node("Players/1") as Player
 
 
 func _package() -> Package:
@@ -114,7 +114,7 @@ func _test_destroy_by_impacts() -> void:
 	_package().package_destroyed.connect(func(cause: StringName) -> void: destroyed_cause.append(cause))
 	var player := _player()
 	var drops: int = 0
-	while is_instance_valid(_package()) and not _package().is_destroyed and drops < 10:
+	while not _package().is_destroyed and drops < 10:
 		await _drop_package(6.0)
 		drops += 1
 		# Antes del golpe final, ponemos al jugador al lado para ver la onda expansiva.
@@ -137,7 +137,7 @@ func _test_destroy_by_impacts() -> void:
 func _test_restart() -> void:
 	print("Reiniciar")
 	await _restart_and_wait()
-	_check("Se reinicia el nivel", is_instance_valid(_package()) and is_equal_approx(_package().integrity, 100.0), "")
+	_check("Se reinicia el nivel", not _package().is_destroyed and _package().visible and is_equal_approx(_package().integrity, 100.0), "integridad %.0f" % _package().integrity)
 	_check("Vuelve a jugar", GameManager.is_playing() and not get_tree().paused, "")
 	_check("Sin pantalla de despido", get_tree().root.get_node_or_null("DefeatScreen") == null, "")
 
@@ -146,7 +146,7 @@ func _test_package_into_void() -> void:
 	print("Paquete al vacío")
 	await _drop_package(1.0, Vector3(-36.2, 0, -34)) # Al lado del puente.
 	await _frames(120)
-	_check("Explota al caer al vacío", not is_instance_valid(_package()), "")
+	_check("Explota al caer al vacío", _package().is_destroyed, "")
 	_check("Derrota por vacío", GameManager.defeat_reason == &"package_void", str(GameManager.defeat_reason))
 	await _restart_and_wait()
 
@@ -161,4 +161,4 @@ func _test_player_into_void() -> void:
 	_check("Grita al caer", player.scream_audio.playing or player._screamed, "")
 	_check("Derrota: todos muertos", GameManager.defeat_reason == &"players_dead", str(GameManager.defeat_reason))
 	await _restart_and_wait()
-	_check("Reaparece vivo tras reiniciar", not _player().is_dead and GameManager.is_playing(), "")
+	_check("Reaparece vivo tras reiniciar", not _player().is_dead and GameManager.is_playing(), "muerto=%s jugando=%s pos=%s" % [_player().is_dead, GameManager.is_playing(), _player().global_position])

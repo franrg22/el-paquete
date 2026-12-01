@@ -32,6 +32,12 @@ const HUD_SCRIPT: String = "res://scripts/ui/hud.gd"
 const HUD_SCENE: String = "res://scenes/ui/hud.tscn"
 const DEFEAT_SCRIPT: String = "res://scripts/ui/defeat_screen.gd"
 const DEFEAT_SCENE: String = "res://scenes/ui/defeat_screen.tscn"
+const NET_BODY_SCRIPT: String = "res://scripts/net/net_rigid_body.gd"
+const LEVEL_SCRIPT: String = "res://scripts/levels/level.gd"
+const MENU_SCRIPT: String = "res://scripts/ui/main_menu.gd"
+const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
+const ALWAYS := SceneReplicationConfig.REPLICATION_MODE_ALWAYS
+const ON_CHANGE := SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE
 
 var _owner: Node
 var _materials: Dictionary = {}
@@ -46,6 +52,7 @@ func _initialize() -> void:
 	_build_death_zone()
 	_build_hud()
 	_build_defeat_screen()
+	_build_main_menu()
 	_build_test_level()
 	print("build_scenes: OK")
 	quit()
@@ -95,7 +102,9 @@ func _setup_input_map() -> void:
 	_action("sprint", [_key(KEY_SHIFT), _joy_button(JOY_BUTTON_LEFT_STICK), _joy_button(JOY_BUTTON_LEFT_SHOULDER)])
 	_action("grab", [_key(KEY_E), _mouse(MOUSE_BUTTON_LEFT), _joy_button(JOY_BUTTON_RIGHT_SHOULDER)])
 	_action("interact", [_key(KEY_F), _mouse(MOUSE_BUTTON_RIGHT), _joy_button(JOY_BUTTON_X)])
+	ProjectSettings.set_setting("autoload/NetworkManager", "*res://scripts/autoload/network_manager.gd")
 	ProjectSettings.set_setting("autoload/GameManager", "*res://scripts/autoload/game_manager.gd")
+	ProjectSettings.set_setting("application/run/main_scene", MENU_SCENE)
 	var err: Error = ProjectSettings.save()
 	assert(err == OK, "No se pudo guardar project.godot")
 
@@ -228,6 +237,20 @@ func _label(parent: Node, node_name: String, text: String, pos: Vector3, font_si
 	l.outline_modulate = Color(0.08, 0.08, 0.1)
 	return _add(parent, l, node_name)
 
+## MultiplayerSynchronizer hijo que replica las propiedades [ruta, modo] de su padre.
+func _synchronizer(parent: Node, properties: Array, interval: float = 0.0) -> MultiplayerSynchronizer:
+	var sync := MultiplayerSynchronizer.new()
+	var config := SceneReplicationConfig.new()
+	for item: Array in properties:
+		var path := NodePath(item[0])
+		config.add_property(path)
+		config.property_set_spawn(path, false)
+		config.property_set_replication_mode(path, item[1])
+	sync.replication_config = config
+	sync.root_path = NodePath("..")
+	sync.replication_interval = interval
+	return _add(parent, sync, "Sync")
+
 #endregion
 
 
@@ -314,6 +337,25 @@ func _build_player() -> void:
 	_audio(audio, "Jump", jump_stream, -6.0)
 	_audio(audio, "Land", load("res://assets/audio/sfx/land.wav"), -2.0)
 	_audio(audio, "LandHeavy", load("res://assets/audio/sfx/land_heavy.wav"), 0.0)
+
+	# Nombre sobre la cabeza (solo se ve en los repartidores de los demás).
+	var name_label := Label3D.new()
+	name_label.text = "Repartidor"
+	name_label.position = Vector3(0, 2.5, 0)
+	name_label.font_size = 40
+	name_label.outline_size = 10
+	name_label.pixel_size = 0.005
+	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	name_label.no_depth_test = true
+	name_label.outline_modulate = Color(0.05, 0.05, 0.08)
+	_add(root, name_label, "NameLabel")
+
+	# Red: el dueño de cada repartidor replica su estado a los demás.
+	_synchronizer(root, [
+		[".:net_position", ALWAYS], [".:net_yaw", ALWAYS], [".:net_velocity", ALWAYS],
+		[".:stamina", ALWAYS], [".:net_on_floor", ON_CHANGE], [".:is_sprinting", ON_CHANGE],
+		[".:is_exhausted", ON_CHANGE], [".:carry_point", ON_CHANGE], [".:is_dead", ON_CHANGE],
+	])
 	var scream := _audio(audio, "Scream", load("res://assets/audio/sfx/fall_scream.wav"), 0.0)
 	scream.unit_size = 30.0
 
@@ -410,6 +452,9 @@ func _build_package() -> void:
 	_audio(audio, "Impact", load("res://assets/audio/sfx/package_hits.tres"), -2.0)
 	_audio(audio, "ImpactHeavy", load("res://assets/audio/sfx/package_hit_heavy.wav"), 0.0)
 	_audio(audio, "Crunch", load("res://assets/audio/sfx/package_crunch.wav"), -2.0)
+
+	# Red: lo simula el host; los clientes reciben posición, rotación e integridad.
+	_synchronizer(root, [[".:net_position", ALWAYS], [".:net_rotation", ALWAYS], [".:integrity", ON_CHANGE]])
 
 	_save(root, PACKAGE_SCENE)
 
@@ -615,6 +660,30 @@ func _build_hud() -> void:
 	bar.unique_name_in_owner = true
 	_add(vbox, bar, "IntegrityBar")
 
+	# v4: jugadores conectados (arriba a la izquierda) y aviso mientras conecta.
+	var net := RichTextLabel.new()
+	net.bbcode_enabled = true
+	net.fit_content = true
+	net.scroll_active = false
+	net.position = Vector2(16, 16)
+	net.custom_minimum_size = Vector2(460, 0)
+	net.size = Vector2(460, 40)
+	net.add_theme_font_size_override(&"normal_font_size", 16)
+	net.add_theme_font_size_override(&"bold_font_size", 16)
+	var net_style := _style(Color(0.07, 0.08, 0.12, 0.7), 8)
+	net_style.set_content_margin_all(10)
+	net.add_theme_stylebox_override(&"normal", net_style)
+	net.unique_name_in_owner = true
+	net.visible = false
+	_add(root, net, "NetInfo")
+	var connecting := _ui_label(root, "Connecting", "Conectando con el host…", 36, Color(1, 0.9, 0.5), 8)
+	connecting.set_anchors_preset(Control.PRESET_CENTER)
+	connecting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	connecting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	connecting.grow_vertical = Control.GROW_DIRECTION_BOTH
+	connecting.unique_name_in_owner = true
+	connecting.visible = false
+
 	_save(root, HUD_SCENE)
 
 
@@ -674,12 +743,118 @@ func _build_defeat_screen() -> void:
 	button.unique_name_in_owner = true
 	_add(vbox, button, "RestartButton")
 
+	var exit := Button.new()
+	exit.text = "Salir al menú"
+	exit.flat = true
+	exit.add_theme_font_size_override(&"font_size", 17)
+	exit.add_theme_color_override(&"font_color", Color(0.35, 0.3, 0.25))
+	exit.add_theme_color_override(&"font_hover_color", Color(0.6, 0.15, 0.1))
+	exit.unique_name_in_owner = true
+	_add(vbox, exit, "ExitButton")
+
 	var trombone := AudioStreamPlayer.new()
 	trombone.stream = load("res://assets/audio/sfx/sad_trombone.wav")
 	trombone.volume_db = -3.0
 	_add(root, trombone, "Trombone")
 
 	_save(root, DEFEAT_SCENE)
+
+#endregion
+
+
+#region Menú principal
+
+func _menu_button(parent: Node, node_name: String, text: String, primary: bool = false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 54)
+	b.add_theme_font_size_override(&"font_size", 22)
+	var base := Color(1.0, 0.78, 0.24) if primary else Color(0.16, 0.17, 0.22)
+	var text_color := Color(0.1, 0.08, 0.05) if primary else Color(0.95, 0.92, 0.85)
+	b.add_theme_stylebox_override(&"normal", _style(base, 8))
+	b.add_theme_stylebox_override(&"hover", _style(base.lightened(0.12), 8))
+	b.add_theme_stylebox_override(&"pressed", _style(base.darkened(0.15), 8))
+	b.add_theme_stylebox_override(&"focus", _style(Color(0, 0, 0, 0), 8, Color(1.0, 0.85, 0.35), 3))
+	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
+		b.add_theme_color_override(state, text_color)
+	b.unique_name_in_owner = true
+	return _add(parent, b, node_name)
+
+
+func _menu_edit(parent: Node, node_name: String, text: String, placeholder: String) -> LineEdit:
+	var e := LineEdit.new()
+	e.text = text
+	e.placeholder_text = placeholder
+	e.custom_minimum_size = Vector2(0, 48)
+	e.add_theme_font_size_override(&"font_size", 20)
+	var sb := _style(Color(0.1, 0.1, 0.13), 8, Color(0.3, 0.3, 0.36), 2)
+	sb.set_content_margin_all(10)
+	e.add_theme_stylebox_override(&"normal", sb)
+	var focus := _style(Color(0.1, 0.1, 0.13), 8, Color(1.0, 0.78, 0.24), 2)
+	focus.set_content_margin_all(10)
+	e.add_theme_stylebox_override(&"focus", focus)
+	e.unique_name_in_owner = true
+	return _add(parent, e, node_name)
+
+
+func _build_main_menu() -> void:
+	var root := Control.new()
+	root.name = "MainMenu"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_script(load(MENU_SCRIPT))
+	_owner = root
+
+	var bg := ColorRect.new()
+	bg.color = Color(0.09, 0.09, 0.106)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_add(root, bg, "Background")
+	# Franja amarilla de Envíos Rayo, inclinada, detrás del título.
+	var band := ColorRect.new()
+	band.color = Color(1.0, 0.78, 0.24, 0.12)
+	band.position = Vector2(-200, 120)
+	band.size = Vector2(2400, 120)
+	band.rotation = deg_to_rad(-6)
+	_add(root, band, "Band")
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_add(root, center, "Center")
+	var vbox := VBoxContainer.new()
+	vbox.custom_minimum_size = Vector2(520, 0)
+	vbox.add_theme_constant_override(&"separation", 12)
+	_add(center, vbox, "VBox")
+
+	var over := _ui_label(vbox, "Overline", "ENVÍOS RAYO S.L. PRESENTA", 16, Color(1.0, 0.78, 0.24))
+	over.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title := _ui_label(vbox, "Title", "EL PAQUETE", 96, Color(0.96, 0.93, 0.86), 12)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var tagline := _ui_label(vbox, "Tagline", "El mundo se acaba. Tu turno, no.", 20, Color(0.7, 0.68, 0.63))
+	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 18)
+	_add(vbox, gap, "Gap")
+
+	_ui_label(vbox, "NameCaption", "Tu nombre de repartidor", 16, Color(0.7, 0.68, 0.63))
+	_menu_edit(vbox, "NameEdit", "Repartidor", "Repartidor")
+	_menu_button(vbox, "SoloButton", "Jugar solo", true)
+	_menu_button(vbox, "HostButton", "Crear partida (hasta 4)")
+	var join_row := HBoxContainer.new()
+	join_row.add_theme_constant_override(&"separation", 10)
+	_add(vbox, join_row, "JoinRow")
+	var ip := _menu_edit(join_row, "IpEdit", "", "IP del host (p. ej. 192.168.1.20)")
+	ip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var join := _menu_button(join_row, "JoinButton", "Unirse")
+	join.custom_minimum_size = Vector2(140, 48)
+	_menu_button(vbox, "QuitButton", "Salir")
+	var status := _ui_label(vbox, "Status", "", 17, Color(1.0, 0.6, 0.45))
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD
+	status.unique_name_in_owner = true
+	var hint := _ui_label(vbox, "Hint", "Para jugar con amigos: uno crea la partida y los demás se unen con su IP (misma red o VPN).", 14, Color(0.5, 0.49, 0.47))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+
+	_save(root, MENU_SCENE)
 
 #endregion
 
@@ -710,6 +885,7 @@ func _stairs(parent: Node, node_name: String, step_height: float, steps: int, x:
 
 func _prop_box(parent: Node, node_name: String, size: float, pos: Vector3, mass: float, mat: Material, yaw_deg: float = 0.0, friction: float = 0.7) -> RigidBody3D:
 	var body := RigidBody3D.new()
+	body.set_script(load(NET_BODY_SCRIPT))
 	body.mass = mass
 	body.position = pos
 	body.rotation_degrees = Vector3(0, yaw_deg, 0)
@@ -725,11 +901,18 @@ func _prop_box(parent: Node, node_name: String, size: float, pos: Vector3, mass:
 	shape.size = Vector3.ONE * size
 	col.shape = shape
 	_add(body, col, "Collision")
+	_net_prop_sync(body)
 	return body
+
+
+## Los objetos sueltos también los simula el host y se replican.
+func _net_prop_sync(body: Node) -> void:
+	_synchronizer(body, [[".:net_position", ALWAYS], [".:net_rotation", ALWAYS]], 1.0 / 30.0)
 
 
 func _prop_barrel(parent: Node, node_name: String, pos: Vector3, lying: bool) -> void:
 	var body := RigidBody3D.new()
+	body.set_script(load(NET_BODY_SCRIPT))
 	body.mass = 12.0
 	body.position = pos
 	body.rotation_degrees = Vector3(0, 0, 90) if lying else Vector3.ZERO
@@ -747,10 +930,12 @@ func _prop_barrel(parent: Node, node_name: String, pos: Vector3, lying: bool) ->
 	shape.height = 1.0
 	col.shape = shape
 	_add(body, col, "Collision")
+	_net_prop_sync(body)
 
 
 func _prop_ball(parent: Node, node_name: String, pos: Vector3) -> void:
 	var body := RigidBody3D.new()
+	body.set_script(load(NET_BODY_SCRIPT))
 	body.mass = 3.0
 	body.position = pos
 	body.collision_layer = LAYER_PROPS
@@ -767,11 +952,13 @@ func _prop_ball(parent: Node, node_name: String, pos: Vector3) -> void:
 	shape.radius = 0.4
 	col.shape = shape
 	_add(body, col, "Collision")
+	_net_prop_sync(body)
 
 
 func _build_test_level() -> void:
 	var root := Node3D.new()
 	root.name = "TestLevel"
+	root.set_script(load(LEVEL_SCRIPT))
 	_owner = root
 
 	# --- Ambiente: cielo de apocalipsis suave ---
@@ -822,7 +1009,7 @@ func _build_test_level() -> void:
 	_block(geo, "WallEast", Vector3(1, 3, 90), Vector3(45.5, 1.5, 0), _materials.wall)
 
 	var labels: Node3D = _add(root, Node3D.new(), "Labels")
-	_label(labels, "Title", "EL PAQUETE\nZona de pruebas · v3", Vector3(2.5, 6.5, -16), 128)
+	_label(labels, "Title", "EL PAQUETE\nZona de pruebas · v4", Vector3(2.5, 6.5, -16), 128)
 
 	# --- Rampas (oeste) ---
 	var ramps: Node3D = _add(geo, Node3D.new(), "Ramps")
@@ -924,13 +1111,18 @@ func _build_test_level() -> void:
 	_add(root, death_zone, "DeathZone")
 	_add(root, (load(HUD_SCENE) as PackedScene).instantiate(), "HUD")
 
-	# --- Jugador ---
-	var spawn := Marker3D.new()
-	spawn.position = Vector3(0, 0, 4)
-	_add(root, spawn, "PlayerSpawn")
-	var player: Node3D = (load(PLAYER_SCENE) as PackedScene).instantiate()
-	player.position = spawn.position
-	_add(root, player, "Player")
+	# --- Jugadores (v4): el host los crea con el spawner, uno por jugador conectado ---
+	var spawns: Node3D = _add(root, Node3D.new(), "SpawnPoints")
+	var spawn_positions: Array = [Vector3(0, 0, 4), Vector3(2.2, 0, 4.4), Vector3(-2.2, 0, 4.4), Vector3(0, 0, 6.5)]
+	for i in spawn_positions.size():
+		var spawn := Marker3D.new()
+		spawn.position = spawn_positions[i]
+		_add(spawns, spawn, "Spawn%d" % (i + 1))
+	_add(root, Node3D.new(), "Players")
+	var spawner := MultiplayerSpawner.new()
+	spawner.spawn_path = NodePath("../Players")
+	spawner.spawn_limit = 4
+	_add(root, spawner, "PlayerSpawner")
 
 	_save(root, LEVEL_SCENE)
 

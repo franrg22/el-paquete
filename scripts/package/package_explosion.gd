@@ -36,9 +36,10 @@ func _blast() -> void:
 		var falloff: float = clampf(1.0 - offset.length() / blast_radius, 0.0, 1.0)
 		var direction: Vector3 = (offset.normalized() + Vector3.UP * 0.6).normalized()
 		var push: Vector3 = direction * blast_speed * falloff
-		if body is RigidBody3D:
+		# Los objetos los mueve el host; a cada jugador lo empuja su propio peer.
+		if body is RigidBody3D and multiplayer.is_server():
 			var rb := body as RigidBody3D
 			rb.apply_central_impulse(push * rb.mass)
 			rb.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * rb.mass * falloff)
-		elif body is Player:
+		elif body is Player and (body as Player).is_local:
 			(body as Player).apply_knockback(push)

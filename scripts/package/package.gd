@@ -1,5 +1,5 @@
 class_name Package
-extends RigidBody3D
+extends NetRigidBody
 ## El paquete de Envíos Rayo S.L.: grande, frágil y con física de verdad.
 ##
 ## v2: se agarra por sus puntos de agarre (Marker3D) y se sujeta con FUERZAS, no
@@ -10,8 +10,10 @@ extends RigidBody3D
 ## v3: integridad (0-100). Los golpes fuertes la bajan según el cambio brusco de velocidad;
 ## caer al vacío lo hace explotar directamente. A 0, explota.
 ##
-## Pensado para red (v4): agarrar/soltar entra por [method request_grab] y
-## [method request_release], que validan. El daño solo lo calcula el servidor/host.
+## v4 (red): lo simula SOLO el host (ver NetRigidBody); los clientes lo ven interpolado.
+## Agarrar/soltar se pide al host ([method request_grab_from], [method request_release_from]),
+## que valida y avisa al jugador. Daño, explosión y reinicio los decide el host y los
+## comunica a todos por RPC; la integridad se replica.
 
 signal grabbed(player: Player, point_index: int)
 ## reason: "released" (soltado), "thrown" (lanzado), "stretched" (enganchado y estirado).
@@ -51,7 +53,13 @@ const EXPLOSION_SCENE: String = "res://scenes/package/package_explosion.tscn"
 @export var impact_sound_threshold: float = 1.2
 @export var heavy_impact_threshold: float = 5.0
 
-var integrity: float = 100.0
+## Replicada a los clientes (MultiplayerSynchronizer); al cambiar avisa al HUD.
+var integrity: float = 100.0:
+	set(value):
+		if is_equal_approx(integrity, value):
+			return
+		integrity = value
+		integrity_changed.emit(integrity, max_integrity)
 var is_destroyed: bool = false
 ## Portadores actuales: índice de punto de agarre -> Player.
 var holders: Dictionary = {}
@@ -68,6 +76,8 @@ var _half_extent: float = 0.6
 var _applied_force: Vector3 = Vector3.ZERO
 var _skip_impact_frames: int = 0
 var _punch: float = 0.0
+var _saved_layer: int = 0
+var _saved_mask: int = 0
 
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var prompt: Label3D = $GrabPrompt
@@ -80,6 +90,7 @@ var _punch: float = 0.0
 
 
 func _ready() -> void:
+	super._ready()
 	add_to_group(&"packages")
 	for child in $GrabPoints.get_children():
 		if child is Marker3D:
@@ -91,6 +102,8 @@ func _ready() -> void:
 		_half_extent = maxf(box.size.x, box.size.z) * 0.5
 	contact_monitor = true
 	max_contacts_reported = 4
+	_saved_layer = collision_layer
+	_saved_mask = collision_mask
 	integrity = max_integrity
 	set_highlight(-1)
 	GameManager.register_package(self)
@@ -99,19 +112,22 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if is_destroyed:
 		return
-	_impact_cooldown -= delta
-	_detect_impact(delta)
+	_net_update(delta)
 	_update_visual(delta)
-	_clear_pending_exceptions()
 	if _highlighted_point >= 0:
 		prompt.global_position = get_grab_point_global(_highlighted_point) + Vector3.UP * 0.55
+	if not multiplayer.is_server():
+		return
+	_impact_cooldown -= delta
+	_detect_impact(delta)
+	_clear_pending_exceptions()
 	_applied_force = Vector3.ZERO
 	if not holders.is_empty():
 		_apply_hold_forces(delta)
 	_last_velocity = linear_velocity
 
 
-#region API de agarre (en red: solo el host)
+#region API de agarre (el host valida)
 
 ## Índice del punto libre más cercano a [param from] dentro de [param max_distance], o -1.
 func get_free_point_near(from: Vector3, max_distance: float) -> int:
@@ -140,7 +156,29 @@ func is_held_by(player: Player) -> bool:
 	return holders.values().has(player)
 
 
-func request_grab(player: Player, index: int, max_distance: float) -> bool:
+## El jugador local pide agarrar el punto [param index]. En un cliente viaja al host.
+func request_grab_from(player: Player, index: int) -> void:
+	if multiplayer.is_server():
+		server_grab(player, index)
+	else:
+		_rpc_request_grab.rpc_id(1, index)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_grab(index: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var player: Player = GameManager.get_player(multiplayer.get_remote_sender_id())
+	if player:
+		server_grab(player, index)
+
+
+## (Host) Valida y aplica el agarre. Devuelve si se ha concedido.
+func server_grab(player: Player, index: int, max_distance: float = -1.0) -> bool:
+	if not multiplayer.is_server() or is_destroyed or player.is_dead:
+		return false
+	if max_distance < 0.0:
+		max_distance = player.grab_range
 	if index < 0 or index >= grab_points.size() or holders.has(index) or is_held_by(player):
 		return false
 	var hand: Vector3 = player.get_hand_position()
@@ -152,14 +190,39 @@ func request_grab(player: Player, index: int, max_distance: float) -> bool:
 	add_collision_exception_with(player)
 	player.add_collision_exception_with(self)
 	sleeping = false
-	set_highlight(-1)
-	grab_audio.play()
+	_rpc_sfx.rpc(&"grab", 0.0)
+	player.confirm_grab(self, index)
 	grabbed.emit(player, index)
 	return true
 
 
-## Suelta el paquete. Con [param throw_velocity] distinto de cero, además lo lanza.
+## Compatibilidad con la v2/v3 (tests): agarre directo en el host.
+func request_grab(player: Player, index: int, max_distance: float) -> bool:
+	return server_grab(player, index, max_distance)
+
+
+## El jugador local pide soltar (o lanzar, con [param throw_velocity]). En un cliente viaja al host.
+func request_release_from(player: Player, throw_velocity: Vector3 = Vector3.ZERO) -> void:
+	if multiplayer.is_server():
+		request_release(player, throw_velocity)
+	else:
+		_rpc_request_release.rpc_id(1, throw_velocity)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_release(throw_velocity: Vector3) -> void:
+	if not multiplayer.is_server():
+		return
+	var player: Player = GameManager.get_player(multiplayer.get_remote_sender_id())
+	if player:
+		# El host no se fía: limita la velocidad de lanzamiento.
+		request_release(player, throw_velocity.limit_length(player.throw_speed + player.throw_up_speed + 1.0))
+
+
+## (Host) Suelta el paquete. Con [param throw_velocity] distinto de cero, además lo lanza.
 func request_release(player: Player, throw_velocity: Vector3 = Vector3.ZERO) -> void:
+	if not multiplayer.is_server():
+		return
 	for index: int in holders.keys():
 		if holders[index] == player:
 			var reason: StringName = &"released"
@@ -167,7 +230,7 @@ func request_release(player: Player, throw_velocity: Vector3 = Vector3.ZERO) -> 
 				reason = &"thrown"
 				apply_central_impulse(throw_velocity * mass)
 				_skip_impact_frames = 2 # El lanzamiento no es un golpe.
-				throw_audio.play()
+				_rpc_sfx.rpc(&"throw", 0.0)
 			_release_point(index, reason)
 			return
 
@@ -212,7 +275,9 @@ func _apply_hold_forces(delta: float) -> void:
 		apply_force(spring, r)
 		_applied_force += spring
 		# Acción-reacción: si el paquete se queda atrás o se engancha, tira del jugador.
-		player.apply_carry_reaction(-spring)
+		# (Solo al jugador del host; los clientes la estiman ellos mismos con estimate_hold_force.)
+		if player.is_local:
+			player.apply_carry_reaction(-spring)
 
 		# 2) Compensar el peso (hasta lo que el jugador pueda levantar).
 		var lift: Vector3 = Vector3.UP * minf(share_mass * gravity, player.lift_strength)
@@ -299,7 +364,7 @@ func _detect_impact(delta: float) -> void:
 	if impact < impact_sound_threshold or _impact_cooldown > 0.0:
 		return
 	_impact_cooldown = 0.1
-	_play_impact_sound(impact)
+	_rpc_sfx.rpc(&"impact", impact)
 	if impact > damage_threshold:
 		apply_damage((impact - damage_threshold) * damage_per_speed)
 
@@ -312,38 +377,106 @@ func _play_impact_sound(impact: float) -> void:
 		impact_audio.play()
 
 
-## Resta integridad. En red solo lo ejecuta el host (v4 lo sincronizará).
+## Resta integridad. Solo el host; la integridad se replica y el efecto se avisa por RPC.
 func apply_damage(amount: float) -> void:
 	if is_destroyed or amount <= 0.0 or not multiplayer.is_server():
 		return
 	integrity = maxf(integrity - amount, 0.0)
+	_rpc_damage_fx.rpc(amount, integrity)
+	if integrity <= 0.0:
+		destroy.call_deferred(&"impacts")
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_damage_fx(amount: float, new_integrity: float) -> void:
+	integrity = new_integrity
 	_punch = clampf(amount / 25.0, 0.15, 0.6)
 	crunch_audio.play()
 	damaged.emit(amount)
-	integrity_changed.emit(integrity, max_integrity)
-	if integrity <= 0.0:
-		destroy.call_deferred(&"impacts")
 
 
 ## Caer al vacío = explosión directa.
 func fall_into_void() -> void:
 	if not is_destroyed and multiplayer.is_server():
 		integrity = 0.0
-		integrity_changed.emit(integrity, max_integrity)
 		destroy(&"void")
 
 
+## (Host) Explota. No se borra: se esconde, y [method server_reset] lo devuelve a la vida.
 func destroy(cause: StringName) -> void:
+	if is_destroyed or not multiplayer.is_server():
+		return
+	for index: int in holders.keys():
+		_release_point(index, &"destroyed")
+	_rpc_destroy.rpc(cause, global_position)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_destroy(cause: StringName, at: Vector3) -> void:
 	if is_destroyed:
 		return
 	is_destroyed = true
-	for index: int in holders.keys():
-		_release_point(index, &"destroyed")
+	integrity = 0.0
+	visible = false
+	set_highlight(-1)
+	_saved_layer = collision_layer
+	collision_layer = 0
+	collision_mask = 0
+	freeze = true
 	var explosion: Node3D = (load(EXPLOSION_SCENE) as PackedScene).instantiate()
 	get_parent().add_child(explosion)
-	explosion.global_position = global_position
+	explosion.global_position = at
 	package_destroyed.emit(cause)
-	queue_free()
+
+
+## (Host) Paquete nuevo en su sitio de salida, al 100 %.
+func server_reset() -> void:
+	if not multiplayer.is_server():
+		return
+	for index: int in holders.keys():
+		_release_point(index, &"released")
+	_rpc_reset.rpc()
+	reset_state()
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_reset() -> void:
+	is_destroyed = false
+	integrity = max_integrity
+	_punch = 0.0
+	visible = true
+	if _saved_layer != 0:
+		collision_layer = _saved_layer
+	collision_mask = _saved_mask
+	freeze = not multiplayer.is_server()
+	_skip_impact_frames = 5
+	_last_velocity = Vector3.ZERO
+
+
+## Sonidos que decide el host y se oyen en todos.
+@rpc("authority", "call_local", "unreliable")
+func _rpc_sfx(sound: StringName, strength: float) -> void:
+	match sound:
+		&"grab":
+			grab_audio.play()
+		&"throw":
+			throw_audio.play()
+		&"impact":
+			_play_impact_sound(strength)
+
+
+## Lo que tira el paquete del jugador [param player] (lo estima cada cliente para su propio
+## repartidor, a partir de la posición replicada). Solo cuenta si se estira de verdad.
+func estimate_hold_force(player: Player, point_index: int) -> Vector3:
+	if point_index < 0 or point_index >= grab_points.size():
+		return Vector3.ZERO
+	var error: Vector3 = player.get_hand_position() - get_grab_point_global(point_index)
+	# Con lag, la copia del cliente va un poco por detrás: los primeros 40 cm no tiran.
+	var stretch: float = maxf(error.length() - 0.4, 0.0)
+	if stretch <= 0.0:
+		return Vector3.ZERO
+	var spring: Vector3 = error.normalized() * stretch * hold_stiffness * mass
+	return spring.limit_length(player.carry_strength)
 
 
 ## Abolladura según el daño + "golpe" elástico al recibir un impacto.

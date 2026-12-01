@@ -19,11 +19,13 @@ var _restarting: bool = false
 @onready var title: Label = %Title
 @onready var reason_label: Label = %Reason
 @onready var button: Button = %RestartButton
+@onready var exit_button: Button = %ExitButton
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	button.pressed.connect(_restart)
+	exit_button.pressed.connect(func() -> void: NetworkManager.leave())
 	overlay.modulate.a = 0.0
 	card.pivot_offset = card.size * 0.5
 	card.scale = Vector2(0.4, 0.4)
@@ -61,4 +63,5 @@ func _restart() -> void:
 	if _restarting or _elapsed < input_delay:
 		return
 	_restarting = true
-	GameManager.restart()
+	# En red lo hace el host para todos (si lo pulsa un cliente, se lo pide al host).
+	GameManager.request_restart()

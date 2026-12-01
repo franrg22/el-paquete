@@ -25,74 +25,115 @@ random_pitch = 1.08
 streams_count = 1
 stream_0/stream = ExtResource("6_ugbui")
 
-[node name="Player" type="CharacterBody3D" unique_id=971705538]
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_yj68g"]
+properties/0/path = NodePath(".:net_position")
+properties/0/spawn = false
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:net_yaw")
+properties/1/spawn = false
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:net_velocity")
+properties/2/spawn = false
+properties/2/replication_mode = 1
+properties/3/path = NodePath(".:stamina")
+properties/3/spawn = false
+properties/3/replication_mode = 1
+properties/4/path = NodePath(".:net_on_floor")
+properties/4/spawn = false
+properties/4/replication_mode = 2
+properties/5/path = NodePath(".:is_sprinting")
+properties/5/spawn = false
+properties/5/replication_mode = 2
+properties/6/path = NodePath(".:is_exhausted")
+properties/6/spawn = false
+properties/6/replication_mode = 2
+properties/7/path = NodePath(".:carry_point")
+properties/7/spawn = false
+properties/7/replication_mode = 2
+properties/8/path = NodePath(".:is_dead")
+properties/8/spawn = false
+properties/8/replication_mode = 2
+
+[node name="Player" type="CharacterBody3D" unique_id=1570488348]
 collision_layer = 2
 collision_mask = 13
 floor_constant_speed = true
 floor_block_on_wall = false
 script = ExtResource("1_5gtgg")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=99115977]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1715184472]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_uf5tr")
 
-[node name="Model" type="Node3D" parent="." unique_id=1295045384]
+[node name="Model" type="Node3D" parent="." unique_id=1885827843]
 
-[node name="Visual" type="Node3D" parent="Model" unique_id=892717281]
+[node name="Visual" type="Node3D" parent="Model" unique_id=1141109698]
 
-[node name="Repartidor" type="Node3D" parent="Model/Visual" unique_id=2144950827 instance=ExtResource("2_h17s1")]
+[node name="Repartidor" type="Node3D" parent="Model/Visual" unique_id=623261561 instance=ExtResource("2_h17s1")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
 
-[node name="StaminaBar" type="MeshInstance3D" parent="." unique_id=119743247]
+[node name="StaminaBar" type="MeshInstance3D" parent="." unique_id=1785485545]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
 material_override = ExtResource("3_je7p5")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_lgqa7")
 
-[node name="CameraRig" type="Node3D" parent="." unique_id=149003358]
+[node name="CameraRig" type="Node3D" parent="." unique_id=964872210]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
 script = ExtResource("4_fm80t")
 
-[node name="SpringArm3D" type="SpringArm3D" parent="CameraRig" unique_id=1793185326]
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraRig" unique_id=262264834]
 shape = SubResource("SphereShape3D_8ydkj")
 spring_length = 4.5
 margin = 0.05
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig/SpringArm3D" unique_id=2052738717]
+[node name="Camera3D" type="Camera3D" parent="CameraRig/SpringArm3D" unique_id=353189711]
 current = true
 fov = 70.0
 
-[node name="Audio" type="Node3D" parent="." unique_id=1584907906]
+[node name="Audio" type="Node3D" parent="." unique_id=1967776041]
 
-[node name="Footstep" type="AudioStreamPlayer3D" parent="Audio" unique_id=1962502466]
+[node name="Footstep" type="AudioStreamPlayer3D" parent="Audio" unique_id=870992028]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 stream = ExtResource("5_gx1jg")
 volume_db = -4.0
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="Jump" type="AudioStreamPlayer3D" parent="Audio" unique_id=1950965884]
+[node name="Jump" type="AudioStreamPlayer3D" parent="Audio" unique_id=79281310]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 stream = SubResource("AudioStreamRandomizer_3j4b4")
 volume_db = -6.0
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="Land" type="AudioStreamPlayer3D" parent="Audio" unique_id=869587992]
+[node name="Land" type="AudioStreamPlayer3D" parent="Audio" unique_id=703932812]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 stream = ExtResource("7_fcs02")
 volume_db = -2.0
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="LandHeavy" type="AudioStreamPlayer3D" parent="Audio" unique_id=1770358593]
+[node name="LandHeavy" type="AudioStreamPlayer3D" parent="Audio" unique_id=113747122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 stream = ExtResource("8_myrg7")
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="Scream" type="AudioStreamPlayer3D" parent="Audio" unique_id=1181292452]
+[node name="Scream" type="AudioStreamPlayer3D" parent="Audio" unique_id=273053392]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 stream = ExtResource("9_kvlxm")
 unit_size = 30.0
 max_polyphony = 2
+
+[node name="NameLabel" type="Label3D" parent="." unique_id=1259233579]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+billboard = 1
+no_depth_test = true
+outline_modulate = Color(0.05, 0.05, 0.08, 1)
+text = "Repartidor"
+font_size = 40
+outline_size = 10
+
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=331383850]
+replication_config = SubResource("SceneReplicationConfig_yj68g")

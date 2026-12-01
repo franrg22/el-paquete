@@ -9,8 +9,10 @@ extends CharacterBody3D
 ## el propio Package), soltarlo y lanzarlo suave.
 ## v3: muere al caer al vacío (DeathZone) y lo empujan las explosiones.
 ##
-## Preparado para red (v4): toda la entrada pasa por [method _gather_input] y solo la
-## autoridad de este nodo la lee. El resto de la lógica no toca Input directamente.
+## v4 (red): cada jugador es la autoridad de su repartidor (nombre del nodo = id del peer).
+## Solo la autoridad lee el input y simula el movimiento; su estado (net_*) se replica con un
+## MultiplayerSynchronizer y los demás lo ven interpolado. Agarrar/soltar se pide al host
+## (dueño del paquete), que valida y responde con RPC. Sonidos y efectos viajan por RPC.
 
 signal stamina_changed(current: float, maximum: float)
 signal exhausted_changed(is_exhausted: bool)
@@ -114,6 +116,29 @@ class PlayerInput:
 ## Si es true, este jugador usa su cámara y lee el input (en red: solo el local).
 @export var is_local: bool = true
 
+@export_group("Red")
+## Colores del uniforme por jugador (azul, verde, rojo, morado: hoja de modelos).
+const UNIFORM_COLORS: Array[Color] = [Color("3F5E8C"), Color("3F8C5E"), Color("A8433C"), Color("6E4E9C")]
+@export var player_name: String = "Repartidor"
+@export var color_index: int = 0:
+	set(value):
+		color_index = value
+		if is_node_ready():
+			_apply_uniform_color()
+## Suavizado de los repartidores de los demás (más alto = más pegado, más tirones con lag).
+@export var remote_smoothing: float = 16.0
+
+## Estado replicado (lo escribe la autoridad, lo leen los demás).
+var net_position: Vector3 = Vector3.ZERO
+var net_yaw: float = 0.0
+var net_velocity: Vector3 = Vector3.ZERO
+var net_on_floor: bool = true
+## Punto de agarre del paquete que sujeta (-1 = nada). Replicado: sirve para los brazos.
+var carry_point: int = -1:
+	set(value):
+		carry_point = value
+		held_package = GameManager.package if value >= 0 and is_instance_valid(GameManager.package) else null
+
 var stamina: float = 100.0
 var is_exhausted: bool = false
 var is_sprinting: bool = false
@@ -133,7 +158,14 @@ var _stamina_bar_opacity: float = 0.0
 ## Velocidad horizontal que el jugador intenta llevar (aunque una caja lo frene).
 var _desired_velocity: Vector3 = Vector3.ZERO
 
-var is_dead: bool = false
+## Replicado: al cambiar, esconde/muestra el muñeco y avisa (died) en todos los peers.
+var is_dead: bool = false:
+	set(value):
+		if is_dead == value:
+			return
+		is_dead = value
+		if is_node_ready():
+			_on_dead_changed()
 var _walk_phase: float = 0.0
 ## Dirección hombro → mano de cada brazo en reposo (pose en A del modelo).
 var _arm_rest_dir: Dictionary = {}
@@ -143,6 +175,11 @@ var _screamed: bool = false
 var held_package: Package = null
 var _carry_reaction: Vector3 = Vector3.ZERO
 var _highlighted_package: Package = null
+## Paquete con el que aún no chocamos tras soltarlo (hasta separarnos).
+var _pending_exception: Package = null
+var _death_cause: StringName = &"void"
+## Tras reaparecer, un momento sin poder morir (la zona de muerte aún "ve" la posición vieja).
+var _respawn_grace: float = 0.0
 
 @onready var model: Node3D = $Model
 @onready var visual: Node3D = $Model/Visual
@@ -157,12 +194,29 @@ var _highlighted_package: Package = null
 @onready var leg_left: Node3D = $Model/Visual/Repartidor/PiernaIzq
 @onready var leg_right: Node3D = $Model/Visual/Repartidor/PiernaDer
 @onready var scream_audio: AudioStreamPlayer3D = $Audio/Scream
+@onready var name_label: Label3D = $NameLabel
+
+
+func _enter_tree() -> void:
+	# El nombre del nodo es el id del peer que lo controla ("1" = host o en solitario).
+	var peer_id: int = str(name).to_int() if str(name).is_valid_int() else 1
+	set_multiplayer_authority(peer_id)
 
 
 func _ready() -> void:
+	is_local = is_multiplayer_authority()
 	stamina = max_stamina
 	floor_snap_length = max_step_height + 0.05
 	camera_rig.set_active(is_local)
+	camera_rig.set_process(is_local)
+	if is_local:
+		net_position = global_position
+	elif net_position != Vector3.ZERO:
+		global_position = net_position
+	_apply_uniform_color()
+	name_label.text = player_name
+	name_label.modulate = UNIFORM_COLORS[color_index % UNIFORM_COLORS.size()].lightened(0.45)
+	name_label.visible = not is_local
 	_update_stamina_bar(0.0)
 	var a: float = deg_to_rad(25.0)
 	_arm_rest_dir[arm_left] = Vector3(sin(a), -cos(a), 0.0)
@@ -170,9 +224,17 @@ func _ready() -> void:
 	GameManager.register_player(self)
 
 
+func _exit_tree() -> void:
+	GameManager.unregister_player(self)
+
+
 func _physics_process(delta: float) -> void:
+	if not is_local:
+		_remote_process(delta)
+		return
 	if is_dead:
 		return
+	_respawn_grace = maxf(_respawn_grace - delta, 0.0)
 	var input: PlayerInput = _gather_input()
 
 	_update_timers(delta, input)
@@ -193,7 +255,34 @@ func _physics_process(delta: float) -> void:
 	_update_stamina_bar(delta)
 	_update_limbs(delta)
 	_update_grab_highlight()
+	_update_pending_exception()
 	_check_falling()
+
+	net_position = global_position
+	net_yaw = model.rotation.y
+	net_velocity = velocity
+	net_on_floor = is_on_floor()
+
+
+## Repartidor de otro jugador: sigue el estado replicado y anima con él.
+func _remote_process(delta: float) -> void:
+	var t: float = 1.0 - exp(-remote_smoothing * delta)
+	if global_position.distance_squared_to(net_position) > 16.0:
+		t = 1.0 # Teletransporte (reaparición): sin interpolar.
+	global_position = global_position.lerp(net_position, t)
+	model.rotation.y = lerp_angle(model.rotation.y, net_yaw, t)
+	velocity = net_velocity
+	if is_dead:
+		return
+	_update_visuals(delta, null)
+	_update_footsteps(delta)
+	_update_stamina_bar(delta)
+	_update_limbs(delta)
+
+
+## En el suelo: el propio lo sabe por la física; los demás, por lo que llega por red.
+func _grounded() -> bool:
+	return is_on_floor() if is_local else net_on_floor
 
 
 #region Entrada
@@ -245,8 +334,7 @@ func _handle_jump(_input: PlayerInput) -> void:
 		_jump_buffer_timer = 0.0
 		_coyote_timer = 0.0
 		_is_jumping = true
-		_squash_velocity += 3.2
-		jump_audio.play()
+		_play_fx(&"jump", 0.0)
 		jumped.emit()
 
 
@@ -338,6 +426,9 @@ func _apply_horizontal_movement(delta: float, input: PlayerInput) -> void:
 
 	_desired_velocity = target
 	horizontal = horizontal.move_toward(target, accel * delta)
+	# En un cliente, el tirón del paquete lo estimamos nosotros (el host no nos lo puede aplicar).
+	if held_package and not multiplayer.is_server() and is_instance_valid(held_package):
+		_carry_reaction -= held_package.estimate_hold_force(self, carry_point)
 	# Tirón del paquete (acción-reacción de la sujeción).
 	horizontal += _carry_reaction / body_mass * delta
 	_carry_reaction = Vector3.ZERO
@@ -395,7 +486,11 @@ func _push_rigid_bodies(delta: float) -> void:
 	for i in get_slide_collision_count():
 		var collision: KinematicCollision3D = get_slide_collision(i)
 		var body := collision.get_collider() as RigidBody3D
-		if body == null or body.freeze:
+		if body == null:
+			continue
+		# Los cuerpos de red los simula el host: desde un cliente se le pide el empujón.
+		var net_body := body as NetRigidBody
+		if body.freeze and (net_body == null or multiplayer.is_server()):
 			continue
 		var push_dir: Vector3 = -collision.get_normal()
 		push_dir.y = 0.0
@@ -413,7 +508,10 @@ func _push_rigid_bodies(delta: float) -> void:
 		# conserva el desplazamiento lateral para que gire un poco si la empujas de lado.
 		var offset: Vector3 = collision.get_position() - body.global_position
 		offset.y = 0.0
-		body.apply_impulse(push_dir * impulse, offset)
+		if net_body:
+			net_body.request_push(push_dir * impulse, offset, speed_into)
+		else:
+			body.apply_impulse(push_dir * impulse, offset)
 		# El jugador acompaña a la caja en vez de frenar en seco (si no, empuja a tirones).
 		var body_new_speed: float = minf(body_speed + impulse / body.mass, speed_into)
 		var own_speed: float = velocity.dot(push_dir)
@@ -426,12 +524,7 @@ func _check_landing(velocity_before_move: Vector3) -> void:
 	if on_floor and not _was_on_floor:
 		var fall_speed: float = -velocity_before_move.y
 		if fall_speed > 1.5:
-			_squash_velocity -= clampf(fall_speed * 0.45, 0.0, 6.0)
-			if fall_speed >= hard_landing_speed:
-				land_heavy_audio.play()
-			else:
-				land_audio.volume_db = linear_to_db(clampf(fall_speed / hard_landing_speed, 0.35, 1.0))
-				land_audio.play()
+			_play_fx(&"land", fall_speed)
 			_step_distance = 0.0
 		_is_jumping = false
 		landed.emit(fall_speed)
@@ -445,8 +538,8 @@ func _check_landing(velocity_before_move: Vector3) -> void:
 #region Cargar el paquete
 
 func _handle_carry_input(input: PlayerInput) -> void:
-	if held_package and not is_instance_valid(held_package):
-		held_package = null
+	if held_package and (not is_instance_valid(held_package) or held_package.is_destroyed):
+		carry_point = -1
 	if held_package:
 		if input.interact_pressed:
 			throw_package()
@@ -456,36 +549,84 @@ func _handle_carry_input(input: PlayerInput) -> void:
 		try_grab()
 
 
-## Intenta coger el punto de agarre libre más cercano. En red (v4) será una petición al host.
+## Pide coger el punto de agarre libre más cercano. Lo concede el host (en solitario o
+## siendo host, al instante). Devuelve true si había algo a mano y se ha concedido/pedido.
 func try_grab() -> bool:
 	var target: Array = _find_grab_target()
 	if target.is_empty():
 		return false
-	var package: Package = target[0]
-	if package.request_grab(self, target[1], grab_range):
-		held_package = package
-		_squash_velocity -= 1.5
-		package_grabbed.emit(package)
-		return true
-	return false
+	(target[0] as Package).request_grab_from(self, target[1])
+	return held_package != null or not multiplayer.is_server()
 
 
 func release_package() -> void:
-	if held_package:
-		held_package.request_release(self)
+	if held_package and is_instance_valid(held_package):
+		held_package.request_release_from(self)
 
 
 func throw_package() -> void:
-	if held_package:
+	if held_package and is_instance_valid(held_package):
 		var throw_velocity: Vector3 = get_facing_direction() * throw_speed + Vector3.UP * throw_up_speed
-		held_package.request_release(self, throw_velocity)
+		held_package.request_release_from(self, throw_velocity)
 
 
-## Lo llama el Package al soltarse (a mano, lanzado o porque se ha estirado demasiado).
+## (Host) El paquete ha concedido el agarre: se lo dice al dueño de este repartidor.
+func confirm_grab(package: Package, index: int) -> void:
+	if is_local:
+		_on_grab_confirmed(index)
+	else:
+		_rpc_grab_confirmed.rpc_id(get_multiplayer_authority(), index)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_grab_confirmed(index: int) -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		_on_grab_confirmed(index)
+
+
+func _on_grab_confirmed(index: int) -> void:
+	carry_point = index
+	if held_package:
+		_pending_exception = null
+		add_collision_exception_with(held_package)
+		_squash_velocity -= 1.5
+		package_grabbed.emit(held_package)
+
+
+## (Host) El paquete se ha soltado (a mano, lanzado, estirado o destruido): avisa al dueño.
 func notify_package_released(package: Package, reason: StringName) -> void:
-	if held_package == package:
-		held_package = null
+	if is_local:
+		_on_released(reason)
+	else:
+		_rpc_released.rpc_id(get_multiplayer_authority(), reason)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_released(reason: StringName) -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		_on_released(reason)
+
+
+func _on_released(reason: StringName) -> void:
+	var package: Package = held_package
+	carry_point = -1
+	if package:
+		# No chocamos con él hasta separarnos (si no, saldríamos disparados).
+		_pending_exception = package
 		package_released.emit(package, reason)
+
+
+func _update_pending_exception() -> void:
+	if _pending_exception == null:
+		return
+	if not is_instance_valid(_pending_exception):
+		_pending_exception = null
+		return
+	var offset: Vector3 = global_position - _pending_exception.global_position
+	offset.y = 0.0
+	if offset.length() > 1.25:
+		remove_collision_exception_with(_pending_exception)
+		_pending_exception = null
 
 
 ## Dónde quieren estar las manos al cargar (el Package tira del agarre hacia aquí).
@@ -537,26 +678,103 @@ func _update_grab_highlight() -> void:
 func _check_falling() -> void:
 	if not _screamed and global_position.y < -1.5 and velocity.y < -4.0:
 		_screamed = true
-		scream_audio.play()
+		_play_fx(&"scream", 0.0)
 
 
-## Muere (caída al vacío). En red lo decidirá el host.
+## Muere (caída al vacío). Lo decide el propio jugador; se replica a todos.
 func die(cause: StringName) -> void:
-	if is_dead:
+	if is_dead or not is_local or _respawn_grace > 0.0:
 		return
-	is_dead = true
+	if cause == &"void" and global_position.y > -1.0:
+		return # Aviso tardío de la zona de muerte: ya no estamos en el vacío.
+	_death_cause = cause
 	release_package()
 	velocity = Vector3.ZERO
-	model.visible = false
+	is_dead = true
+
+
+func _on_dead_changed() -> void:
+	model.visible = not is_dead
 	stamina_bar.visible = false
-	if _highlighted_package and is_instance_valid(_highlighted_package):
-		_highlighted_package.set_highlight(-1)
-	died.emit(self, cause)
+	name_label.visible = not is_dead and not is_local
+	collision_layer = 0 if is_dead else 2
+	if is_dead:
+		if _highlighted_package and is_instance_valid(_highlighted_package):
+			_highlighted_package.set_highlight(-1)
+		died.emit(self, _death_cause)
+
+
+## (Host) Reaparece vivo en [param at] (reinicio del nivel).
+func server_respawn(at: Vector3) -> void:
+	if is_local:
+		_respawn(at)
+	else:
+		_rpc_respawn.rpc_id(get_multiplayer_authority(), at)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_respawn(at: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		_respawn(at)
+
+
+func _respawn(at: Vector3) -> void:
+	carry_point = -1
+	global_position = at
+	velocity = Vector3.ZERO
+	stamina = max_stamina
+	is_exhausted = false
+	_screamed = false
+	_respawn_grace = 0.5
+	reset_physics_interpolation()
+	net_position = at
+	is_dead = false
 
 
 ## Empujón de una explosión u otro golpe externo (m/s).
 func apply_knockback(impulse_velocity: Vector3) -> void:
 	velocity += impulse_velocity
+
+
+## Efecto con sonido: se reproduce aquí y en los demás peers.
+func _play_fx(fx: StringName, strength: float) -> void:
+	_do_fx(fx, strength)
+	if is_local and NetworkManager.is_online():
+		_rpc_fx.rpc(fx, strength)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _rpc_fx(fx: StringName, strength: float) -> void:
+	_do_fx(fx, strength)
+
+
+func _do_fx(fx: StringName, strength: float) -> void:
+	match fx:
+		&"jump":
+			_squash_velocity += 3.2
+			jump_audio.play()
+		&"land":
+			_squash_velocity -= clampf(strength * 0.45, 0.0, 6.0)
+			if strength >= hard_landing_speed:
+				land_heavy_audio.play()
+			else:
+				land_audio.volume_db = linear_to_db(clampf(strength / hard_landing_speed, 0.35, 1.0))
+				land_audio.play()
+		&"scream":
+			scream_audio.play()
+
+
+## Pinta el uniforme del color de este jugador (material "Uniforme" del modelo).
+func _apply_uniform_color() -> void:
+	var color: Color = UNIFORM_COLORS[color_index % UNIFORM_COLORS.size()]
+	for node in $Model/Visual/Repartidor.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		for i in mesh_instance.mesh.get_surface_count():
+			var mat := mesh_instance.mesh.surface_get_material(i) as StandardMaterial3D
+			if mat and mat.resource_name == "Uniforme":
+				var tinted := mat.duplicate() as StandardMaterial3D
+				tinted.albedo_color = color
+				mesh_instance.set_surface_override_material(i, tinted)
 
 #endregion
 
@@ -573,7 +791,7 @@ func _update_visuals(delta: float, _input: PlayerInput) -> void:
 
 	# Inclinación hacia delante según la velocidad.
 	var speed_ratio: float = Vector3(velocity.x, 0.0, velocity.z).length() / sprint_speed
-	var target_lean: float = speed_ratio * lean_amount if is_on_floor() else speed_ratio * lean_amount * 0.4
+	var target_lean: float = speed_ratio * lean_amount if _grounded() else speed_ratio * lean_amount * 0.4
 	_lean = lerpf(_lean, target_lean, 1.0 - exp(-10.0 * delta))
 	visual.rotation.x = -_lean
 
@@ -588,29 +806,27 @@ func _update_limbs(delta: float) -> void:
 	var t: float = 1.0 - exp(-14.0 * delta)
 	var speed: float = Vector3(velocity.x, 0.0, velocity.z).length()
 	var amount: float = clampf(speed / sprint_speed, 0.0, 1.0)
-	if is_on_floor():
+	if _grounded():
 		_walk_phase = fmod(_walk_phase + speed * delta * PI / stride_walk, TAU)
 	var swing: float = sin(_walk_phase) * amount
 
 	# Piernas: alternas en el suelo; recogidas en el aire.
-	var leg_angle: float = swing * leg_swing if is_on_floor() else 0.0
-	var tuck: float = 0.0 if is_on_floor() else -0.35
+	var leg_angle: float = swing * leg_swing if _grounded() else 0.0
+	var tuck: float = 0.0 if _grounded() else -0.35
 	_pose_limb(leg_left, Basis(Vector3.RIGHT, leg_angle + tuck), t)
 	_pose_limb(leg_right, Basis(Vector3.RIGHT, -leg_angle + tuck), t)
 
 	# Brazos: hacia las asas si carga; si no, balanceo contrario a las piernas.
-	if held_package and is_instance_valid(held_package):
-		var key: Variant = held_package.holders.find_key(self)
-		if key != null:
-			var index: int = key
-			var point: Vector3 = held_package.get_grab_point_global(index)
-			var normal: Vector3 = held_package.get_grab_normal_global(index)
-			var tangent: Vector3 = normal.cross(Vector3.UP).normalized()
-			if tangent.dot(model.global_basis.x) < 0.0:
-				tangent = -tangent
-			_aim_arm(arm_right, point + tangent * 0.28 + normal * 0.05, t)
-			_aim_arm(arm_left, point - tangent * 0.28 + normal * 0.05, t)
-			return
+	if held_package and is_instance_valid(held_package) and carry_point >= 0:
+		var index: int = carry_point
+		var point: Vector3 = held_package.get_grab_point_global(index)
+		var normal: Vector3 = held_package.get_grab_normal_global(index)
+		var tangent: Vector3 = normal.cross(Vector3.UP).normalized()
+		if tangent.dot(model.global_basis.x) < 0.0:
+			tangent = -tangent
+		_aim_arm(arm_right, point + tangent * 0.28 + normal * 0.05, t)
+		_aim_arm(arm_left, point - tangent * 0.28 + normal * 0.05, t)
+		return
 	_pose_limb(arm_left, Basis(Vector3.RIGHT, -swing * arm_swing), t)
 	_pose_limb(arm_right, Basis(Vector3.RIGHT, swing * arm_swing), t)
 
@@ -631,7 +847,7 @@ func _aim_arm(arm: Node3D, target: Vector3, t: float) -> void:
 
 
 func _update_footsteps(delta: float) -> void:
-	if not is_on_floor():
+	if not _grounded():
 		return
 	var speed: float = Vector3(velocity.x, 0.0, velocity.z).length()
 	if speed < 0.6:

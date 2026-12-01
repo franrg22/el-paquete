@@ -154,19 +154,37 @@ chocar se comporta de forma física y divertida.
 
 **Objetivo:** jugar con amigos. Se hace pronto porque añadirlo tarde obliga a rehacer medio juego.
 
-- [ ] `NetworkManager` (autoload) con `ENetMultiplayerPeer`: crear partida (host) y unirse por IP
-- [ ] Menú principal simple: Jugar solo / Crear partida / Unirse
-- [ ] Spawn de un `Player` por cada conectado (`MultiplayerSpawner`)
-- [ ] Sincronizar jugadores (`MultiplayerSynchronizer`); cada uno controla solo el suyo
-- [ ] El **paquete lo simula el host**; los clientes lo ven interpolado
-- [ ] Agarrar/soltar se pide al host por RPC; el host valida
-- [ ] Daño, derrota y reinicio decididos por el host y comunicados a todos
-- [ ] Color distinto por jugador
-- [ ] Para probar: lanzar varias instancias desde el editor (Debug → Run Multiple Instances)
+- [x] `NetworkManager` (autoload) con `ENetMultiplayerPeer`: crear partida (host) y unirse por IP
+- [x] Menú principal simple: Jugar solo / Crear partida / Unirse
+- [x] Spawn de un `Player` por cada conectado (`MultiplayerSpawner`)
+- [x] Sincronizar jugadores (`MultiplayerSynchronizer`); cada uno controla solo el suyo
+- [x] El **paquete lo simula el host**; los clientes lo ven interpolado
+- [x] Agarrar/soltar se pide al host por RPC; el host valida
+- [x] Daño, derrota y reinicio decididos por el host y comunicados a todos
+- [x] Color distinto por jugador
+- [x] Para probar: lanzar varias instancias desde el editor (Debug → Run Multiple Instances)
 
 **Hecho cuando:** 2 jugadores en red local pueden moverse, uno puede llevar el paquete,
 romperlo, y ambos ven lo mismo y reinician juntos.
 **Fuera de alcance:** Steam, cargar entre varios.
+
+> ✅ **v4 completada (2026-12-01).** Resumen:
+> - `NetworkManager` (autoload): ENet, puerto 7777, hasta 4 jugadores. Cada cliente manda su nombre
+>   al conectarse y el host le da color (azul, verde, rojo, morado: material `Uniforme` del modelo).
+> - Menú principal (`scenes/ui/main_menu.tscn`, escena inicial): nombre, Jugar solo, Crear partida,
+>   Unirse por IP, Salir. Argumentos para probar rápido: `-- --host`, `-- --join=127.0.0.1`, `--name=X`.
+> - `Level` (`scripts/levels/level.gd`): el host crea un repartidor por jugador con `MultiplayerSpawner`
+>   (4 puntos de salida) y lo quita si se desconecta. Reinicio sin recargar la escena (más seguro en red).
+> - Jugador: es autoridad de su propio repartidor (nombre del nodo = id del peer); replica posición, giro,
+>   velocidad, stamina, si carga y si ha muerto con `MultiplayerSynchronizer`; los demás lo ven
+>   interpolado, con animación, sonidos (RPC) y su nombre encima.
+> - Paquete y objetos (`NetRigidBody`): los simula solo el host; en los clientes van congelados e
+>   interpolados. Empujar desde un cliente = petición al host. Agarrar/soltar/lanzar = RPC al host, que valida.
+> - Daño, explosión, derrota y reinicio: los decide el host y los comunica a todos (la integridad se replica).
+> - HUD: jugadores conectados con su color (📦 si carga, 💀 si ha caído) y la IP del host.
+> - Test de red real (`tools/tests/test_network.tscn`): dos procesos de Godot (host + cliente) por ENet,
+>   20 comprobaciones; con `--expect=4` y dos procesos `--role=extra`, partida llena y desconexiones. Todo OK.
+>   Los tests de un jugador (18 + 16 + 20) siguen pasando.
 
 ---
 

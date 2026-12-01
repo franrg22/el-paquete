@@ -2,9 +2,10 @@ extends Node
 ## GameManager (autoload): estado de la partida.
 ##
 ## Registra jugadores y paquete, decide la derrota ("¡DESPEDIDOS!") y reinicia.
-## En red (v4) solo el host decide; los clientes recibirán la derrota y el reinicio.
+## En red, SOLO el host decide derrota y reinicio, y se lo comunica a todos por RPC.
 
 signal package_registered(package: Package)
+signal players_changed
 ## reason: "package_destroyed", "package_void" o "players_dead".
 signal defeat(reason: StringName)
 signal restarted
@@ -20,6 +21,8 @@ var state: State = State.PLAYING
 var package: Package = null
 var players: Array[Player] = []
 var defeat_reason: StringName = &""
+## Nivel actual (lo pone el propio nivel); el host le pide que se reinicie.
+var level: Node = null
 
 var _defeat_screen: Node = null
 
@@ -34,20 +37,54 @@ func register_player(player: Player) -> void:
 		return
 	players.append(player)
 	player.died.connect(_on_player_died)
+	players_changed.emit()
+
+
+func unregister_player(player: Player) -> void:
+	players.erase(player)
+	players_changed.emit()
+	# Si se va alguien y los que quedan están todos muertos, también es derrota.
+	if multiplayer.is_server() and not players.is_empty():
+		_check_all_dead()
 
 
 func register_package(new_package: Package) -> void:
 	package = new_package
-	new_package.package_destroyed.connect(_on_package_destroyed)
+	if not new_package.package_destroyed.is_connected(_on_package_destroyed):
+		new_package.package_destroyed.connect(_on_package_destroyed)
 	package_registered.emit(new_package)
+
+
+func get_player(peer_id: int) -> Player:
+	_cleanup()
+	for p: Player in players:
+		if p.get_multiplayer_authority() == peer_id:
+			return p
+	return null
+
+
+func get_local_player() -> Player:
+	_cleanup()
+	for p: Player in players:
+		if p.is_local:
+			return p
+	return null
 
 
 func is_playing() -> bool:
 	return state == State.PLAYING
 
 
+## Solo el host decide la derrota; se comunica a todos.
 func trigger_defeat(reason: StringName) -> void:
 	if state != State.PLAYING or not multiplayer.is_server():
+		return
+	_rpc_defeat.rpc(reason)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_defeat(reason: StringName) -> void:
+	if state != State.PLAYING:
 		return
 	state = State.DEFEAT
 	defeat_reason = reason
@@ -57,17 +94,41 @@ func trigger_defeat(reason: StringName) -> void:
 		_show_defeat_screen(reason)
 
 
-## Vuelve a empezar (en v7 será "volver al almacén"). En red lo pedirá el host para todos.
+## Cualquiera puede pedir reiniciar; lo hace el host para todos (en v7: volver al almacén).
+func request_restart() -> void:
+	if multiplayer.is_server():
+		_server_restart()
+	else:
+		_rpc_request_restart.rpc_id(1)
+
+
+## Alias de la v3 (lo usan los tests).
 func restart() -> void:
+	request_restart()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_restart() -> void:
+	if multiplayer.is_server():
+		_server_restart()
+
+
+func _server_restart() -> void:
+	_rpc_restart.rpc()
+	if is_instance_valid(level) and level.has_method(&"reset_level"):
+		level.call(&"reset_level")
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_restart() -> void:
 	if _defeat_screen:
 		_defeat_screen.queue_free()
 		_defeat_screen = null
 	state = State.PLAYING
 	defeat_reason = &""
-	players.clear()
-	package = null
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	restarted.emit()
 
 
@@ -79,11 +140,27 @@ func _show_defeat_screen(reason: StringName) -> void:
 	get_tree().paused = true
 
 
+## Al salir de la partida (volver al menú) se limpia todo.
+func reset_session() -> void:
+	if _defeat_screen:
+		_defeat_screen.queue_free()
+		_defeat_screen = null
+	state = State.PLAYING
+	defeat_reason = &""
+	players.clear()
+	package = null
+	level = null
+
+
 func _on_package_destroyed(cause: StringName) -> void:
 	trigger_defeat(&"package_void" if cause == &"void" else &"package_destroyed")
 
 
 func _on_player_died(_player: Player, _cause: StringName) -> void:
+	_check_all_dead()
+
+
+func _check_all_dead() -> void:
 	_cleanup()
 	for p: Player in players:
 		if not p.is_dead:
