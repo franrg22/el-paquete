@@ -192,17 +192,39 @@ romperlo, y ambos ven lo mismo y reinician juntos.
 
 **Objetivo:** el paquete necesita trabajo en equipo.
 
-- [ ] Varios jugadores pueden agarrar el paquete a la vez (cada uno su punto de agarre)
-- [ ] `@export var required_carriers: int` — con menos portadores, el paquete arrastra por el suelo
+- [x] Varios jugadores pueden agarrar el paquete a la vez (cada uno su punto de agarre)
+- [x] `@export var required_carriers: int` — con menos portadores, el paquete arrastra por el suelo
       y se mueve muy lento (y se daña poco a poco)
-- [ ] Las fuerzas de cada portador se suman: si tiran en direcciones opuestas, el paquete gira/se tambalea
-- [ ] Si un portador salta o se cae, el paquete se desequilibra
-- [ ] **Modo solitario:** carretilla (`VehicleBody3D` simple o `RigidBody3D` con ruedas) en la que
+- [x] Las fuerzas de cada portador se suman: si tiran en direcciones opuestas, el paquete gira/se tambalea
+- [x] Si un portador salta o se cae, el paquete se desequilibra
+- [x] **Modo solitario:** carretilla (`VehicleBody3D` simple o `RigidBody3D` con ruedas) en la que
       se coloca el paquete; un jugador la empuja
-- [ ] Emote/graznido de voz: botón `shout` que muestra un bocadillo "¡IZQUIERDA!" / "¡ESPERA!" / "¡SALTA!"
+- [x] Emote/graznido de voz: botón `shout` que muestra un bocadillo "¡IZQUIERDA!" / "¡ESPERA!" / "¡SALTA!"
 
 **Hecho cuando:** llevar el paquete entre 2 es divertido y caótico, y 1 jugador puede completar
 el nivel de pruebas con la carretilla.
+
+> ✅ **v5 completada (2026-12-01).** Resumen:
+> - `Carryable` (`scripts/package/carryable.gd`): base de todo lo que se agarra (paquete, carretilla).
+>   Cada portador sujeta su punto de agarre con su muelle; las fuerzas se SUMAN, así que tirar hacia
+>   lados opuestos hace girar y tambalearse la caja. La orientación mira hacia dónde está cada portador
+>   (no hacia dónde mira), para que varios alrededor no se peleen.
+> - `Package.required_carriers` (2 por defecto, 40 kg): con menos portadores solo se levanta en
+>   proporción y los brazos no pueden suplir el resto → arrastra por el suelo, quien lo lleva va al 40 %
+>   y se estropea 2,5 puntos/s mientras se arrastra (aviso en el HUD). Entre varios no se puede lanzar.
+> - Desequilibrio: un portador en el aire apenas levanta y tira de su lado hacia arriba; si muere o se
+>   cae, suelta y el resto se queda corto.
+> - Carretilla (`scripts/package/cart.gd`, modelo de Blender): RigidBody sin rozamiento con ruedas
+>   simuladas (agarre lateral a ras de suelo, poca resistencia a rodar), la carga va encima con un agarre
+>   limitado (un volantazo la tira; pararse normal no). Se empuja por el asa. En solitario el paquete
+>   empieza (y reaparece) encima de la carretilla.
+> - Cargar cualquier cosa frena más suave (inercia) y la velocidad depende de lo que lleves.
+> - Gritos: mantén `Q` / `Y`, elige con la dirección (¡SALTA! ↑, ¡IZQUIERDA! ←, ¡DERECHA! →,
+>   ¡ESPERA! ↓, ¡AQUÍ! sin dirección) y suelta: bocadillo y voz para todos (por red).
+> - Red: el número de portadores y lo que lleva cada uno se replican; probado con dos procesos (host y
+>   cliente cargando a la vez).
+> - Tests: `tools/tests/test_carry.tscn` (25 comprobaciones) + los anteriores (18 + 16 + 20 + red), todo OK
+>   y sin avisos de GDScript.
 
 ---
 

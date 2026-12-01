@@ -42,71 +42,74 @@ properties/1/replication_mode = 1
 properties/2/path = NodePath(".:integrity")
 properties/2/spawn = false
 properties/2/replication_mode = 2
+properties/3/path = NodePath(".:carrier_count")
+properties/3/spawn = false
+properties/3/replication_mode = 2
 
-[node name="Package" type="RigidBody3D" unique_id=1518255190]
+[node name="Package" type="RigidBody3D" unique_id=1794200542]
 collision_layer = 8
 collision_mask = 15
-mass = 25.0
+mass = 40.0
 physics_material_override = SubResource("PhysicsMaterial_j2iqa")
 continuous_cd = true
 angular_damp = 0.5
 script = ExtResource("1_o70xo")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=8826563]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1310891040]
 shape = SubResource("BoxShape3D_p6du6")
 
-[node name="Visual" type="Node3D" parent="." unique_id=851364156]
+[node name="Visual" type="Node3D" parent="." unique_id=1705923625]
 
 [node name="Paquete" type="Node3D" parent="Visual" unique_id=1660090648 instance=ExtResource("2_j8rrs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
 
-[node name="GrabPoints" type="Node3D" parent="." unique_id=2061694686]
+[node name="GrabPoints" type="Node3D" parent="." unique_id=889960262]
 
-[node name="Left" type="Marker3D" parent="GrabPoints" unique_id=22950709]
+[node name="Left" type="Marker3D" parent="GrabPoints" unique_id=885089959]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.24999997, 0)
 gizmo_extents = 0.2
 
-[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Left" unique_id=1251376140]
+[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Left" unique_id=550508960]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 visible = false
 material_override = ExtResource("3_hxcso")
 cast_shadow = 0
 mesh = SubResource("TorusMesh_s6qvf")
 
-[node name="Right" type="Marker3D" parent="GrabPoints" unique_id=747009640]
+[node name="Right" type="Marker3D" parent="GrabPoints" unique_id=1589899622]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.24999997, 0)
 gizmo_extents = 0.2
 
-[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Right" unique_id=1179527244]
+[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Right" unique_id=1078752954]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 visible = false
 material_override = ExtResource("3_hxcso")
 cast_shadow = 0
 mesh = SubResource("TorusMesh_0411d")
 
-[node name="Front" type="Marker3D" parent="GrabPoints" unique_id=275827162]
+[node name="Front" type="Marker3D" parent="GrabPoints" unique_id=1408991329]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
 gizmo_extents = 0.2
 
-[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Front" unique_id=151857973]
+[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Front" unique_id=1291144701]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
 visible = false
 material_override = ExtResource("3_hxcso")
 cast_shadow = 0
 mesh = SubResource("TorusMesh_ftnpi")
 
-[node name="Back" type="Marker3D" parent="GrabPoints" unique_id=301560359]
+[node name="Back" type="Marker3D" parent="GrabPoints" unique_id=1193819262]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.6)
 gizmo_extents = 0.2
 
-[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Back" unique_id=1713697821]
+[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Back" unique_id=486364937]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
 visible = false
 material_override = ExtResource("3_hxcso")
 cast_shadow = 0
 mesh = SubResource("TorusMesh_04yjb")
 
-[node name="GrabPrompt" type="Label3D" parent="." unique_id=1952761509]
+[node name="GrabPrompt" type="Label3D" parent="." unique_id=1754911676]
 visible = false
 billboard = 1
 no_depth_test = true
@@ -116,41 +119,41 @@ text = "Agarrar  [E / RB]"
 font_size = 40
 outline_size = 10
 
-[node name="Audio" type="Node3D" parent="." unique_id=791898381]
+[node name="Audio" type="Node3D" parent="." unique_id=676385240]
 
-[node name="Grab" type="AudioStreamPlayer3D" parent="Audio" unique_id=1473360465]
+[node name="Grab" type="AudioStreamPlayer3D" parent="Audio" unique_id=1695759924]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 stream = ExtResource("4_pxpwg")
 volume_db = -4.0
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="Throw" type="AudioStreamPlayer3D" parent="Audio" unique_id=1438668434]
+[node name="Throw" type="AudioStreamPlayer3D" parent="Audio" unique_id=2082639583]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 stream = ExtResource("5_4cpks")
 volume_db = -6.0
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="Impact" type="AudioStreamPlayer3D" parent="Audio" unique_id=1426628931]
+[node name="Impact" type="AudioStreamPlayer3D" parent="Audio" unique_id=1060044438]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 stream = ExtResource("6_7ulkn")
 volume_db = -2.0
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="ImpactHeavy" type="AudioStreamPlayer3D" parent="Audio" unique_id=1989983963]
+[node name="ImpactHeavy" type="AudioStreamPlayer3D" parent="Audio" unique_id=610708343]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 stream = ExtResource("7_602i0")
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="Crunch" type="AudioStreamPlayer3D" parent="Audio" unique_id=2001373736]
+[node name="Crunch" type="AudioStreamPlayer3D" parent="Audio" unique_id=912491464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 stream = ExtResource("8_sighk")
 volume_db = -2.0
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=208999765]
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=2039346639]
 replication_config = SubResource("SceneReplicationConfig_3tp4t")

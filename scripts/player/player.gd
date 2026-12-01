@@ -13,13 +13,16 @@ extends CharacterBody3D
 ## Solo la autoridad lee el input y simula el movimiento; su estado (net_*) se replica con un
 ## MultiplayerSynchronizer y los demás lo ven interpolado. Agarrar/soltar se pide al host
 ## (dueño del paquete), que valida y responde con RPC. Sonidos y efectos viajan por RPC.
+## v5: lleva cualquier Carryable (paquete o carretilla); entre varios, cada uno su asa.
+## Gritos: mantén "shout" (Q / Y), elige con la dirección y suelta → bocadillo para todos.
 
 signal stamina_changed(current: float, maximum: float)
 signal exhausted_changed(is_exhausted: bool)
 signal jumped
 signal landed(fall_speed: float)
-signal package_grabbed(package: Package)
-signal package_released(package: Package, reason: StringName)
+signal package_grabbed(carryable: Carryable)
+signal package_released(carryable: Carryable, reason: StringName)
+signal shouted(text: String)
 signal died(player: Player, cause: StringName)
 
 
@@ -31,6 +34,7 @@ class PlayerInput:
 	var sprint_held: bool = false
 	var grab_pressed: bool = false
 	var interact_pressed: bool = false
+	var shout_held: bool = false
 
 
 @export_group("Movimiento")
@@ -92,6 +96,8 @@ class PlayerInput:
 @export_range(0.1, 1.0) var carry_jump_multiplier: float = 0.7
 ## Giro del muñeco cargando (más lento = el paquete pesa).
 @export var carry_turn_speed: float = 6.0
+## Cargando no se frena en seco (lo que llevas tiene inercia): multiplica la frenada.
+@export_range(0.1, 1.0) var carry_deceleration_multiplier: float = 0.4
 ## Fuerza máxima con la que sujeta (N). Si el paquete tira más, se va estirando hasta soltarse.
 @export var carry_strength: float = 1400.0
 ## Peso máximo que levanta (N). Si el paquete pesa más, arrastra por el suelo.
@@ -133,11 +139,23 @@ var net_position: Vector3 = Vector3.ZERO
 var net_yaw: float = 0.0
 var net_velocity: Vector3 = Vector3.ZERO
 var net_on_floor: bool = true
-## Punto de agarre del paquete que sujeta (-1 = nada). Replicado: sirve para los brazos.
+## Gritos (v5): mantener "shout" y elegir con la dirección.
+const SHOUTS: Dictionary = {
+	&"up": "¡SALTA!", &"left": "¡IZQUIERDA!", &"right": "¡DERECHA!", &"down": "¡ESPERA!", &"none": "¡AQUÍ!",
+}
+## Punto de agarre que sujeta (-1 = nada) y de qué (ruta al Carryable). Replicados: sirven
+## para los brazos y la velocidad de los demás.
 var carry_point: int = -1:
 	set(value):
 		carry_point = value
-		held_package = GameManager.package if value >= 0 and is_instance_valid(GameManager.package) else null
+		_resolve_held()
+var carry_target: NodePath = NodePath():
+	set(value):
+		carry_target = value
+		_resolve_held()
+## (Local) Eligiendo grito: mientras, no se anda. shout_choice = clave de SHOUTS.
+var shout_selecting: bool = false
+var shout_choice: StringName = &"none"
 
 var stamina: float = 100.0
 var is_exhausted: bool = false
@@ -171,12 +189,13 @@ var _walk_phase: float = 0.0
 var _arm_rest_dir: Dictionary = {}
 var _screamed: bool = false
 
-## Paquete que lleva ahora mismo (o null).
-var held_package: Package = null
+## Lo que lleva ahora mismo (paquete, carretilla… o null).
+var held_package: Carryable = null
 var _carry_reaction: Vector3 = Vector3.ZERO
-var _highlighted_package: Package = null
-## Paquete con el que aún no chocamos tras soltarlo (hasta separarnos).
-var _pending_exception: Package = null
+var _highlighted_package: Carryable = null
+## Lo que acabamos de soltar: aún no chocamos con ello hasta separarnos.
+var _pending_exception: Carryable = null
+var _bubble_tween: Tween
 var _death_cause: StringName = &"void"
 ## Tras reaparecer, un momento sin poder morir (la zona de muerte aún "ve" la posición vieja).
 var _respawn_grace: float = 0.0
@@ -195,6 +214,8 @@ var _respawn_grace: float = 0.0
 @onready var leg_right: Node3D = $Model/Visual/Repartidor/PiernaDer
 @onready var scream_audio: AudioStreamPlayer3D = $Audio/Scream
 @onready var name_label: Label3D = $NameLabel
+@onready var shout_bubble: Label3D = $ShoutBubble
+@onready var shout_audio: AudioStreamPlayer3D = $Audio/Shout
 
 
 func _enter_tree() -> void:
@@ -237,6 +258,7 @@ func _physics_process(delta: float) -> void:
 	_respawn_grace = maxf(_respawn_grace - delta, 0.0)
 	var input: PlayerInput = _gather_input()
 
+	_handle_shout(input)
 	_update_timers(delta, input)
 	_handle_carry_input(input)
 	_apply_gravity(delta, input)
@@ -285,6 +307,18 @@ func _grounded() -> bool:
 	return is_on_floor() if is_local else net_on_floor
 
 
+## Público: lo usa lo que cargamos (desde el aire no se levanta igual).
+func is_grounded() -> bool:
+	return _grounded()
+
+
+func _resolve_held() -> void:
+	if carry_point < 0 or carry_target.is_empty() or not is_inside_tree():
+		held_package = null
+		return
+	held_package = get_node_or_null(carry_target) as Carryable
+
+
 #region Entrada
 
 func _gather_input() -> PlayerInput:
@@ -298,6 +332,7 @@ func _gather_input() -> PlayerInput:
 	# El clic que recaptura el ratón no cuenta como "agarrar".
 	input.grab_pressed = Input.is_action_just_pressed(&"grab") and not camera_rig.just_captured_mouse()
 	input.interact_pressed = Input.is_action_just_pressed(&"interact")
+	input.shout_held = Input.is_action_pressed(&"shout")
 	return input
 
 #endregion
@@ -403,7 +438,7 @@ func _get_max_speed() -> float:
 	if is_exhausted:
 		speed *= exhausted_speed_multiplier
 	if held_package:
-		speed *= carry_speed_multiplier
+		speed *= carry_speed_multiplier * held_package.get_speed_factor()
 	if not is_on_floor():
 		# Conserva la inercia del despegue (saltar corriendo llega más lejos).
 		speed = maxf(speed, _air_speed_cap)
@@ -419,6 +454,8 @@ func _apply_horizontal_movement(delta: float, input: PlayerInput) -> void:
 	var accel: float
 	if is_on_floor():
 		accel = ground_acceleration if has_input else ground_deceleration
+		if held_package and not has_input:
+			accel *= carry_deceleration_multiplier
 		if has_input and horizontal.dot(direction) < 0.0:
 			accel *= turnaround_boost
 	else:
@@ -538,7 +575,7 @@ func _check_landing(velocity_before_move: Vector3) -> void:
 #region Cargar el paquete
 
 func _handle_carry_input(input: PlayerInput) -> void:
-	if held_package and (not is_instance_valid(held_package) or held_package.is_destroyed):
+	if held_package and (not is_instance_valid(held_package) or not held_package.can_be_grabbed()):
 		carry_point = -1
 	if held_package:
 		if input.interact_pressed:
@@ -555,7 +592,7 @@ func try_grab() -> bool:
 	var target: Array = _find_grab_target()
 	if target.is_empty():
 		return false
-	(target[0] as Package).request_grab_from(self, target[1])
+	(target[0] as Carryable).request_grab_from(self, target[1])
 	return held_package != null or not multiplayer.is_server()
 
 
@@ -570,21 +607,28 @@ func throw_package() -> void:
 		held_package.request_release_from(self, throw_velocity)
 
 
-## (Host) El paquete ha concedido el agarre: se lo dice al dueño de este repartidor.
-func confirm_grab(_package: Package, index: int) -> void:
+## (Host) Se ha concedido el agarre de [param carryable]: se lo dice al dueño del repartidor.
+func confirm_grab(carryable: Carryable, index: int) -> void:
+	var path: NodePath = get_path_to(carryable)
 	if is_local:
-		_on_grab_confirmed(index)
-	else:
-		_rpc_grab_confirmed.rpc_id(get_multiplayer_authority(), index)
+		_on_grab_confirmed(path, index)
+	elif _owner_connected():
+		_rpc_grab_confirmed.rpc_id(get_multiplayer_authority(), path, index)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_grab_confirmed(index: int) -> void:
+func _rpc_grab_confirmed(path: NodePath, index: int) -> void:
 	if multiplayer.get_remote_sender_id() == 1:
-		_on_grab_confirmed(index)
+		_on_grab_confirmed(path, index)
 
 
-func _on_grab_confirmed(index: int) -> void:
+## ¿Sigue conectado el dueño de este repartidor? (para no mandar RPCs al vacío)
+func _owner_connected() -> bool:
+	return multiplayer.get_peers().has(get_multiplayer_authority())
+
+
+func _on_grab_confirmed(path: NodePath, index: int) -> void:
+	carry_target = path
 	carry_point = index
 	if held_package:
 		_pending_exception = null
@@ -593,11 +637,11 @@ func _on_grab_confirmed(index: int) -> void:
 		package_grabbed.emit(held_package)
 
 
-## (Host) El paquete se ha soltado (a mano, lanzado, estirado o destruido): avisa al dueño.
-func notify_package_released(_package: Package, reason: StringName) -> void:
+## (Host) Se ha soltado (a mano, lanzado, estirado o destruido): avisa al dueño.
+func notify_package_released(_carryable: Carryable, reason: StringName) -> void:
 	if is_local:
 		_on_released(reason)
-	else:
+	elif _owner_connected():
 		_rpc_released.rpc_id(get_multiplayer_authority(), reason)
 
 
@@ -608,7 +652,7 @@ func _rpc_released(reason: StringName) -> void:
 
 
 func _on_released(reason: StringName) -> void:
-	var package: Package = held_package
+	var package: Carryable = held_package
 	carry_point = -1
 	if package:
 		# No chocamos con él hasta separarnos (si no, saldríamos disparados).
@@ -644,9 +688,9 @@ func _find_grab_target() -> Array:
 	var hand: Vector3 = get_hand_position()
 	var best: Array = []
 	var best_distance: float = INF
-	for node in get_tree().get_nodes_in_group(&"packages"):
-		var package := node as Package
-		if package == null:
+	for node in get_tree().get_nodes_in_group(&"carryables"):
+		var package := node as Carryable
+		if package == null or not package.can_be_grabbed():
 			continue
 		var index: int = package.get_free_point_near(hand, grab_range)
 		if index < 0:
@@ -662,7 +706,7 @@ func _update_grab_highlight() -> void:
 	if not is_local:
 		return
 	var target: Array = [] if held_package else _find_grab_target()
-	var package: Package = target[0] if not target.is_empty() else null
+	var package: Carryable = target[0] if not target.is_empty() else null
 	if _highlighted_package and _highlighted_package != package and is_instance_valid(_highlighted_package):
 		_highlighted_package.set_highlight(-1)
 	_highlighted_package = package
@@ -708,7 +752,7 @@ func _on_dead_changed() -> void:
 func server_respawn(at: Vector3) -> void:
 	if is_local:
 		_respawn(at)
-	else:
+	elif _owner_connected():
 		_rpc_respawn.rpc_id(get_multiplayer_authority(), at)
 
 
@@ -762,6 +806,58 @@ func _do_fx(fx: StringName, strength: float) -> void:
 				land_audio.play()
 		&"scream":
 			scream_audio.play()
+
+
+#region Gritos (v5)
+
+## Mientras se mantiene "shout", la dirección elige el grito (y no se anda); al soltar, se grita.
+func _handle_shout(input: PlayerInput) -> void:
+	if input.shout_held:
+		shout_selecting = true
+		shout_choice = _shout_from_direction(input.move)
+		input.move = Vector2.ZERO
+		input.jump_pressed = false
+	elif shout_selecting:
+		shout_selecting = false
+		shout(SHOUTS[shout_choice])
+
+
+func _shout_from_direction(move: Vector2) -> StringName:
+	if move.length() < 0.4:
+		return &"none"
+	if absf(move.x) > absf(move.y):
+		return &"right" if move.x > 0.0 else &"left"
+	return &"up" if move.y < 0.0 else &"down"
+
+
+## Grita: bocadillo sobre la cabeza y voz, en todos los peers.
+func shout(text: String) -> void:
+	_show_shout(text)
+	if is_local and NetworkManager.is_online():
+		_rpc_shout.rpc(text)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_shout(text: String) -> void:
+	_show_shout(text.substr(0, 24))
+
+
+func _show_shout(text: String) -> void:
+	shout_bubble.text = text
+	shout_bubble.visible = true
+	shout_bubble.scale = Vector3.ONE * 0.3
+	shout_audio.pitch_scale = 0.9 + 0.12 * color_index + randf_range(-0.04, 0.04)
+	shout_audio.play()
+	if _bubble_tween:
+		_bubble_tween.kill()
+	_bubble_tween = create_tween()
+	_bubble_tween.tween_property(shout_bubble, ^"scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bubble_tween.tween_interval(1.8)
+	_bubble_tween.tween_property(shout_bubble, ^"scale", Vector3.ONE * 0.01, 0.15)
+	_bubble_tween.tween_callback(func() -> void: shout_bubble.visible = false)
+	shouted.emit(text)
+
+#endregion
 
 
 ## Pinta el uniforme del color de este jugador (material "Uniforme" del modelo).

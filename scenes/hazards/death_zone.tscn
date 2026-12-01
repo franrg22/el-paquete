@@ -5,11 +5,11 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_7gtef"]
 size = Vector3(200, 4, 200)
 
-[node name="DeathZone" type="Area3D" unique_id=1748010225]
+[node name="DeathZone" type="Area3D" unique_id=755665131]
 collision_layer = 0
 collision_mask = 14
 monitorable = false
 script = ExtResource("1_njabc")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2020161956]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1129705669]
 shape = SubResource("BoxShape3D_7gtef")

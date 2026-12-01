@@ -47,6 +47,7 @@ func _load_level() -> void:
 	get_tree().root.add_child(level)
 	get_tree().current_scene = level
 	await _frames(10)
+	_package().required_carriers = 1 # Aquí se prueba la integridad (v3); entre varios: test_carry.
 
 
 func _level() -> Node:
@@ -83,6 +84,8 @@ func _test_gentle_handling() -> void:
 	var package := _package()
 	_check("Empieza al 100 %", is_equal_approx(package.integrity, 100.0), "%.0f" % package.integrity)
 	_check("El HUD está conectado", _level().get_node("HUD/PackagePanel").visible, "")
+	await _drop_package(0.0, Vector3(-30, 0.6, 30))
+	await _frames(30)
 	player.global_position = package.global_position + Vector3(0, -0.5, 1.4)
 	player.reset_physics_interpolation()
 	await _frames(10)

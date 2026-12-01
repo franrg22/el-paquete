@@ -1,0 +1,137 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/package/cart.gd" id="1_6x6qw"]
+[ext_resource type="PackedScene" path="res://assets/models/carretilla.glb" id="2_jcnva"]
+[ext_resource type="Material" path="res://assets/materials/grab_highlight.tres" id="3_sbaxu"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/grab.wav" id="4_l8fee"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_nx0nf"]
+friction = 0.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xkb26"]
+size = Vector3(0.64, 0.06, 1.2)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_7x25p"]
+radius = 0.09
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_tjr8c"]
+radius = 0.09
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_hucu6"]
+radius = 0.09
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_pt0er"]
+radius = 0.09
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_j833y"]
+size = Vector3(0.05, 0.86, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_n0jmu"]
+size = Vector3(0.05, 0.86, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_exkj4"]
+size = Vector3(0.64, 0.07, 0.07)
+
+[sub_resource type="TorusMesh" id="TorusMesh_1v64r"]
+inner_radius = 0.13
+outer_radius = 0.18
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_5aubx"]
+properties/0/path = NodePath(".:net_position")
+properties/0/spawn = false
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:net_rotation")
+properties/1/spawn = false
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:carrier_count")
+properties/2/spawn = false
+properties/2/replication_mode = 2
+
+[node name="Cart" type="RigidBody3D" unique_id=112029122]
+collision_layer = 4
+collision_mask = 15
+mass = 20.0
+physics_material_override = SubResource("PhysicsMaterial_nx0nf")
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.14, 0)
+angular_damp = 0.4
+script = ExtResource("1_6x6qw")
+hold_stiffness = 90.0
+rotation_stiffness = 6.0
+rotation_damping = 3.0
+break_distance = 1.2
+lift_factor = 0.0
+yaw_only_orientation = true
+carry_speed_factor = 1.15
+prompt_text = "Empujar  [E / RB]"
+
+[node name="Platform" type="CollisionShape3D" parent="." unique_id=1025970753]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
+shape = SubResource("BoxShape3D_xkb26")
+
+[node name="WheelLB" type="CollisionShape3D" parent="." unique_id=297587629]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.09, -0.47)
+shape = SubResource("SphereShape3D_7x25p")
+
+[node name="WheelLF" type="CollisionShape3D" parent="." unique_id=2058868227]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.09, 0.47)
+shape = SubResource("SphereShape3D_tjr8c")
+
+[node name="WheelRB" type="CollisionShape3D" parent="." unique_id=1100567621]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.09, -0.47)
+shape = SubResource("SphereShape3D_hucu6")
+
+[node name="WheelRF" type="CollisionShape3D" parent="." unique_id=1109201570]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.09, 0.47)
+shape = SubResource("SphereShape3D_pt0er")
+
+[node name="PostL" type="CollisionShape3D" parent="." unique_id=1416835199]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28, 0.66, -0.57)
+shape = SubResource("BoxShape3D_j833y")
+
+[node name="PostR" type="CollisionShape3D" parent="." unique_id=284137126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 0.66, -0.57)
+shape = SubResource("BoxShape3D_n0jmu")
+
+[node name="Bar" type="CollisionShape3D" parent="." unique_id=617558753]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.09, -0.57)
+shape = SubResource("BoxShape3D_exkj4")
+
+[node name="Visual" type="Node3D" parent="." unique_id=1033617245]
+
+[node name="Carretilla" type="Node3D" parent="Visual" unique_id=1194299900 instance=ExtResource("2_jcnva")]
+
+[node name="GrabPoints" type="Node3D" parent="." unique_id=1415329391]
+
+[node name="Handle" type="Marker3D" parent="GrabPoints" unique_id=883496632]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.09, -0.6)
+
+[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Handle" unique_id=988944031]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
+visible = false
+material_override = ExtResource("3_sbaxu")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_1v64r")
+
+[node name="GrabPrompt" type="Label3D" parent="." unique_id=1756809867]
+visible = false
+billboard = 1
+no_depth_test = true
+modulate = Color(1, 0.9, 0.3, 1)
+outline_modulate = Color(0.08, 0.08, 0.1, 1)
+text = "Empujar  [E / RB]"
+font_size = 40
+outline_size = 10
+
+[node name="Audio" type="Node3D" parent="." unique_id=523723311]
+
+[node name="Grab" type="AudioStreamPlayer3D" parent="Audio" unique_id=1323946136]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+stream = ExtResource("4_l8fee")
+volume_db = -6.0
+unit_size = 6.0
+max_polyphony = 2
+
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=827606814]
+replication_interval = 0.033333
+replication_config = SubResource("SceneReplicationConfig_5aubx")

@@ -18,6 +18,7 @@ func _run() -> void:
 	get_tree().root.add_child(level)
 	player = level.get_node("Players/1") as Player
 	package = level.get_node("Package") as Package
+	package.required_carriers = 1 # Este test prueba cargar uno solo (v2); entre varios: test_carry.
 	package.released.connect(func(_p: Player, _i: int, reason: StringName) -> void: last_release_reason = reason)
 	await _frames(10)
 
@@ -103,7 +104,7 @@ func _test_carry() -> void:
 			max_gap = maxf(max_gap, _horizontal(package.global_position - player.global_position).length())
 	var speed: float = _horizontal(player.velocity).length()
 	_release_all()
-	_check("Lo lleva en brazos (levantado)", min_height > 0.75, "altura mín. del centro %.2f m (en el suelo = 0,50)" % min_height)
+	_check("Lo lleva en brazos (levantado)", min_height > 0.75, "altura mín. del centro %.2f m (en el suelo = 0,60)" % min_height)
 	_check("Va delante, sin separarse", max_gap < 1.6, "distancia máx. %.2f m" % max_gap)
 	var expected: float = player.walk_speed * player.carry_speed_multiplier
 	_check("Más lento cargando", absf(speed - expected) < 0.35, "%.2f m/s (sin carga %.2f)" % [speed, player.walk_speed])

@@ -5,12 +5,14 @@ extends Node3D
 ## El host crea los jugadores con el MultiplayerSpawner (que los replica en los clientes) y,
 ## al reiniciar, recoloca jugadores, paquete y objetos físicos. Reiniciar así (en vez de
 ## recargar la escena) evita que host y clientes se desincronicen.
+## v5: en solitario el paquete empieza encima de la carretilla (solo no se puede levantar).
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 
 @onready var players_root: Node3D = $Players
 @onready var spawner: MultiplayerSpawner = $PlayerSpawner
 @onready var spawn_points: Node3D = $SpawnPoints
+@onready var cart: Cart = get_node_or_null(^"Cart")
 
 
 func _ready() -> void:
@@ -25,6 +27,7 @@ func _ready() -> void:
 		NetworkManager.players_info[multiplayer.get_unique_id()] = {"name": NetworkManager.local_player_name, "color": 0}
 	for peer_id: int in NetworkManager.players_info.keys():
 		_spawn_player(peer_id)
+	_place_package_for_mode.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -84,3 +87,17 @@ func reset_level() -> void:
 	for body in get_tree().get_nodes_in_group(&"net_bodies"):
 		if body is NetRigidBody and not body is Package:
 			(body as NetRigidBody).reset_state()
+	_place_package_for_mode()
+
+
+## (Host) En solitario, el paquete va encima de la carretilla.
+func _place_package_for_mode() -> void:
+	var package: Package = GameManager.package
+	if NetworkManager.mode != NetworkManager.Mode.SOLO or cart == null or not is_instance_valid(package):
+		return
+	var box := (package.get_node(^"CollisionShape3D") as CollisionShape3D).shape as BoxShape3D
+	var on_top: Vector3 = Vector3.UP * (cart.platform_height + box.size.y * 0.5 + 0.02)
+	package.global_transform = Transform3D(cart.global_basis, cart.global_position + on_top)
+	package.linear_velocity = Vector3.ZERO
+	package.angular_velocity = Vector3.ZERO
+	package.reset_physics_interpolation()

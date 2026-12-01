@@ -138,6 +138,28 @@ func _run_host() -> void:
 	await _wait_msg("grabbed")
 	_check("El host concede el agarre al cliente", package.is_held_by(remote), "portadores: %d" % package.holders.size())
 
+	# 2b) v5: el host coge la otra asa → lo llevan entre los dos.
+	var me: Player = _local()
+	var free_index: int = 1 if package.holders.has(0) else 0
+	var handle: Vector3 = package.get_grab_point_global(free_index)
+	var outward: Vector3 = package.get_grab_normal_global(free_index)
+	outward.y = 0.0
+	outward = outward.normalized()
+	me.global_position = Vector3(handle.x, 0.0, handle.z) + outward * 0.45
+	me.model.rotation.y = atan2(outward.x, outward.z) # mirando hacia el paquete
+	me.velocity = Vector3.ZERO
+	me.reset_physics_interpolation()
+	await _seconds(0.3)
+	var both: bool = package.server_grab(me, free_index)
+	await _seconds(1.2)
+	_check("Lo agarran los dos a la vez", both and package.carrier_count == 2, "%d portadores" % package.carrier_count)
+	_check("Entre los dos lo levantan", package.global_position.y > 0.72, "centro a %.2f m (apoyado 0,60)" % package.global_position.y)
+	_send("report_carriers")
+	var client_carriers: Dictionary = await _wait_msg("carriers")
+	_check("El cliente ve 2 portadores y al host cargando", client_carriers.count == 2 and client_carriers.host_carrying, str(client_carriers))
+	package.request_release(me)
+	await _seconds(0.5)
+
 	# 3) El cliente lo lleva: el host lo simula y ambos lo ven en el mismo sitio.
 	_send("carry")
 	var client_view: Dictionary = await _wait_msg("carried")
@@ -231,6 +253,10 @@ func _run_client() -> void:
 	await _wait_until(func() -> bool: return player.held_package != null, 3.0)
 	_check("Pide agarrar y el host se lo concede", asked and player.held_package != null and player.carry_point >= 0, "punto %d" % player.carry_point)
 	_send("grabbed")
+
+	await _wait_msg("report_carriers")
+	var host_player: Player = GameManager.get_player(1)
+	_send("carriers", {"count": GameManager.package.carrier_count, "host_carrying": host_player != null and host_player.carry_point >= 0})
 
 	await _wait_msg("carry")
 	Input.action_press(&"move_right")

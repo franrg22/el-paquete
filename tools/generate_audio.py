@@ -184,6 +184,20 @@ def sad_trombone() -> np.ndarray:
     return np.concatenate(out)
 
 
+def shout() -> np.ndarray:
+    """Grito corto "¡eh!": diente de sierra con formantes de la E, el tono sube."""
+    n = int(0.32 * SR)
+    t = np.arange(n) / SR
+    f0 = 230 + 120 * np.clip(t / 0.12, 0, 1) - 40 * np.clip((t - 0.15) / 0.17, 0, 1)
+    phase = 2 * np.pi * np.cumsum(f0) / SR
+    voice = np.zeros(n)
+    for h in range(1, 20):
+        fh = f0 * h
+        w = np.exp(-((fh - 520) / 180) ** 2) + 0.8 * np.exp(-((fh - 1850) / 320) ** 2) + 0.1 / h
+        voice += w * np.sin(h * phase)
+    return voice * env(n, 0.015, 0.16)
+
+
 if __name__ == "__main__":
     for k in range(4):
         save(f"footstep_{k + 1:02d}.wav", footstep(k), 0.7)
@@ -199,3 +213,4 @@ if __name__ == "__main__":
     save("explosion.wav", explosion(), 0.95)
     save("fall_scream.wav", scream(), 0.7)
     save("sad_trombone.wav", sad_trombone(), 0.75)
+    save("shout.wav", shout(), 0.7)

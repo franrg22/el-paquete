@@ -2,6 +2,7 @@ extends CanvasLayer
 ## HUD mínimo (v3): barra de integridad del paquete arriba en el centro.
 ## Baja con animación, cambia de color (verde → amarillo → rojo) y tiembla con cada golpe.
 ## v4: arriba a la izquierda, los jugadores conectados (con su color) y, si eres host, tu IP.
+## v5: selector de gritos (mientras se mantiene "shout") y aviso si faltan portadores.
 
 @export var color_ok: Color = Color(0.35, 0.8, 0.35)
 @export var color_warning: Color = Color(1.0, 0.75, 0.15)
@@ -21,6 +22,8 @@ var _pulse: float = 0.0
 @onready var value_label: Label = %IntegrityValue
 @onready var net_info: RichTextLabel = %NetInfo
 @onready var connecting: Label = %Connecting
+@onready var shout_wheel: Control = %ShoutWheel
+@onready var carry_hint: Label = %CarryHint
 
 var _net_timer: float = 0.0
 
@@ -67,6 +70,8 @@ func _process(delta: float) -> void:
 		color = color_warning
 	_fill_style.bg_color = color
 
+	_update_shout_wheel()
+	_update_carry_hint()
 	_net_timer -= delta
 	if _net_timer <= 0.0:
 		_net_timer = 0.5
@@ -100,3 +105,28 @@ func _update_net_info() -> void:
 		lines.append("[color=#%s]●[/color] %s%s%s" % [color.to_html(false), p.player_name, tag, state])
 	lines.append("%d/%d jugadores" % [players.size(), NetworkManager.MAX_PLAYERS])
 	net_info.text = "\n".join(lines)
+
+
+func _update_shout_wheel() -> void:
+	var player: Player = GameManager.get_local_player()
+	var selecting: bool = player != null and player.shout_selecting
+	shout_wheel.visible = selecting
+	if not selecting:
+		return
+	for child in shout_wheel.get_children():
+		var label := child as Label
+		if label == null:
+			continue
+		var chosen: bool = StringName(label.name.to_lower()) == player.shout_choice
+		label.modulate = Color(1.0, 0.85, 0.25) if chosen else Color(1, 1, 1, 0.55)
+		label.scale = Vector2.ONE * (1.15 if chosen else 1.0)
+
+
+## "Hace falta ayuda" si llevas el paquete con menos portadores de los necesarios.
+func _update_carry_hint() -> void:
+	var player: Player = GameManager.get_local_player()
+	var package := player.held_package as Package if player else null
+	var show_hint: bool = package != null and package.is_underpowered()
+	carry_hint.visible = show_hint
+	if show_hint:
+		carry_hint.text = "¡Pesa demasiado! Hacen falta %d (sois %d) · se arrastra y se estropea" % [package.required_carriers, package.carrier_count]

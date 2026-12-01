@@ -4,7 +4,7 @@
 
 Juego 3D cooperativo (1-4 jugadores) en Godot 4.7 + Jolt. Ver [ROADMAP.md](ROADMAP.md).
 
-**Estado:** v4 terminada: multijugador online de 1 a 4 jugadores.
+**Estado:** v5 terminada: cargar el paquete entre varios (o solo, con la carretilla).
 
 ## Abrir
 1. Godot 4.7 → *Importar* → elige `project.godot`.
@@ -25,7 +25,8 @@ Juego 3D cooperativo (1-4 jugadores) en Godot 4.7 + Jolt. Ver [ROADMAP.md](ROADM
 | Saltar (mantén = más alto) | Espacio | A / Cruz |
 | Correr | Shift | L3 o LB |
 | Agarrar / soltar el paquete | E / clic izq. | RB |
-| Lanzar el paquete (suave) | F / clic der. | X / Cuadrado |
+| Lanzar el paquete (suave, solo si lo llevas tú solo) | F / clic der. | X / Cuadrado |
+| Gritar (mantén, elige dirección, suelta) | Q | Y / Triángulo |
 | Soltar ratón | Esc (clic para recapturar) | — |
 
 ## Ajustar el movimiento

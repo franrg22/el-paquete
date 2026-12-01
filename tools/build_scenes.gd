@@ -21,6 +21,9 @@ const CAMERA_SCRIPT: String = "res://scripts/player/camera_rig.gd"
 const PLAYER_SCENE: String = "res://scenes/player/player.tscn"
 const PLAYER_MODEL: String = "res://assets/models/repartidor.glb"
 const PACKAGE_MODEL: String = "res://assets/models/paquete.glb"
+const CART_MODEL: String = "res://assets/models/carretilla.glb"
+const CART_SCRIPT: String = "res://scripts/package/cart.gd"
+const CART_SCENE: String = "res://scenes/package/cart.tscn"
 const LEVEL_SCENE: String = "res://scenes/levels/test_level.tscn"
 const PACKAGE_SCRIPT: String = "res://scripts/package/package.gd"
 const PACKAGE_SCENE: String = "res://scenes/package/package.tscn"
@@ -48,6 +51,7 @@ func _initialize() -> void:
 	_build_materials()
 	_build_player()
 	_build_package()
+	_build_cart()
 	_build_explosion()
 	_build_death_zone()
 	_build_hud()
@@ -102,6 +106,7 @@ func _setup_input_map() -> void:
 	_action("sprint", [_key(KEY_SHIFT), _joy_button(JOY_BUTTON_LEFT_STICK), _joy_button(JOY_BUTTON_LEFT_SHOULDER)])
 	_action("grab", [_key(KEY_E), _mouse(MOUSE_BUTTON_LEFT), _joy_button(JOY_BUTTON_RIGHT_SHOULDER)])
 	_action("interact", [_key(KEY_F), _mouse(MOUSE_BUTTON_RIGHT), _joy_button(JOY_BUTTON_X)])
+	_action("shout", [_key(KEY_Q), _joy_button(JOY_BUTTON_Y)])
 	ProjectSettings.set_setting("autoload/NetworkManager", "*res://scripts/autoload/network_manager.gd")
 	ProjectSettings.set_setting("autoload/GameManager", "*res://scripts/autoload/game_manager.gd")
 	ProjectSettings.set_setting("application/run/main_scene", MENU_SCENE)
@@ -350,14 +355,32 @@ func _build_player() -> void:
 	name_label.outline_modulate = Color(0.05, 0.05, 0.08)
 	_add(scene_root, name_label, "NameLabel")
 
+	# Bocadillo de los gritos (v5).
+	var bubble := Label3D.new()
+	bubble.text = "¡AQUÍ!"
+	bubble.position = Vector3(0, 2.85, 0)
+	bubble.font_size = 72
+	bubble.outline_size = 30
+	bubble.pixel_size = 0.005
+	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bubble.no_depth_test = true
+	bubble.modulate = Color(0.08, 0.08, 0.1)
+	bubble.outline_modulate = Color(1, 0.98, 0.9)
+	bubble.visible = false
+	_add(scene_root, bubble, "ShoutBubble")
+
 	# Red: el dueño de cada repartidor replica su estado a los demás.
 	_synchronizer(scene_root, [
 		[".:net_position", ALWAYS], [".:net_yaw", ALWAYS], [".:net_velocity", ALWAYS],
 		[".:stamina", ALWAYS], [".:net_on_floor", ON_CHANGE], [".:is_sprinting", ON_CHANGE],
-		[".:is_exhausted", ON_CHANGE], [".:carry_point", ON_CHANGE], [".:is_dead", ON_CHANGE],
+		[".:is_exhausted", ON_CHANGE], [".:carry_target", ON_CHANGE], [".:carry_point", ON_CHANGE],
+		[".:is_dead", ON_CHANGE],
 	])
 	var scream := _audio(audio, "Scream", load("res://assets/audio/sfx/fall_scream.wav"), 0.0)
 	scream.unit_size = 30.0
+	var shout_player := _audio(audio, "Shout", load("res://assets/audio/sfx/shout.wav"), 0.0)
+	shout_player.unit_size = 25.0
+	shout_player.position = Vector3(0, 1.6, 0)
 
 	_save(scene_root, PLAYER_SCENE)
 
@@ -388,7 +411,7 @@ func _build_package() -> void:
 	var scene_root := RigidBody3D.new()
 	scene_root.name = "Package"
 	scene_root.set_script(load(PACKAGE_SCRIPT))
-	scene_root.mass = 25.0
+	scene_root.mass = 40.0
 	scene_root.collision_layer = LAYER_PACKAGE
 	scene_root.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
 	scene_root.continuous_cd = true
@@ -454,9 +477,96 @@ func _build_package() -> void:
 	_audio(audio, "Crunch", load("res://assets/audio/sfx/package_crunch.wav"), -2.0)
 
 	# Red: lo simula el host; los clientes reciben posición, rotación e integridad.
-	_synchronizer(scene_root, [[".:net_position", ALWAYS], [".:net_rotation", ALWAYS], [".:integrity", ON_CHANGE]])
+	_synchronizer(scene_root, [[".:net_position", ALWAYS], [".:net_rotation", ALWAYS], [".:integrity", ON_CHANGE], [".:carrier_count", ON_CHANGE]])
 
 	_save(scene_root, PACKAGE_SCENE)
+
+#endregion
+
+
+#region Carretilla (v5)
+
+func _cart_shape(parent: Node, node_name: String, shape: Shape3D, pos: Vector3) -> void:
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	col.position = pos
+	_add(parent, col, node_name)
+
+
+func _build_cart() -> void:
+	var scene_root := RigidBody3D.new()
+	scene_root.name = "Cart"
+	scene_root.set_script(load(CART_SCRIPT))
+	scene_root.mass = 20.0
+	scene_root.collision_layer = LAYER_PROPS
+	scene_root.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
+	scene_root.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	scene_root.center_of_mass = Vector3(0, 0.14, 0)
+	scene_root.angular_damp = 0.4
+	# Sin rozamiento: las "ruedas" (agarre lateral y rodadura) las hace el script.
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.0
+	pm.bounce = 0.0
+	scene_root.physics_material_override = pm
+	_owner = scene_root
+	# Sujeción: sin levantar (va sobre ruedas), solo gira en horizontal (puede volcar).
+	scene_root.set("lift_factor", 0.0)
+	scene_root.set("yaw_only_orientation", true)
+	scene_root.set("hold_stiffness", 90.0)
+	scene_root.set("rotation_stiffness", 6.0)
+	scene_root.set("rotation_damping", 3.0)
+	scene_root.set("break_distance", 1.2)
+	scene_root.set("carry_speed_factor", 1.15)
+	scene_root.set("prompt_text", "Empujar  [E / RB]")
+
+	# La plataforma va primero (de ella sale la inercia). Delante = +Z, asa detrás (-Z).
+	var platform := BoxShape3D.new()
+	platform.size = Vector3(0.64, 0.06, 1.2)
+	_cart_shape(scene_root, "Platform", platform, Vector3(0, 0.23, 0))
+	for x in [-0.25, 0.25]:
+		for z in [-0.47, 0.47]:
+			var wheel := SphereShape3D.new()
+			wheel.radius = 0.09
+			_cart_shape(scene_root, "Wheel%s%s" % ["L" if x < 0 else "R", "B" if z < 0 else "F"], wheel, Vector3(x, 0.09, z))
+	for x in [-0.28, 0.28]:
+		var post := BoxShape3D.new()
+		post.size = Vector3(0.05, 0.86, 0.05)
+		_cart_shape(scene_root, "Post%s" % ("L" if x < 0 else "R"), post, Vector3(x, 0.66, -0.57))
+	var bar := BoxShape3D.new()
+	bar.size = Vector3(0.64, 0.07, 0.07)
+	_cart_shape(scene_root, "Bar", bar, Vector3(0, 1.09, -0.57))
+
+	var visual: Node3D = _add(scene_root, Node3D.new(), "Visual")
+	_add(visual, (load(CART_MODEL) as PackedScene).instantiate(), "Carretilla")
+
+	var points: Node3D = _add(scene_root, Node3D.new(), "GrabPoints")
+	var handle := Marker3D.new()
+	handle.position = Vector3(0, 1.09, -0.6)
+	_add(points, handle, "Handle")
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.13
+	ring.outer_radius = 0.18
+	var ring_mesh := _mesh(handle, "Highlight", ring, Vector3.ZERO, _materials.highlight, Vector3(90, 0, 0))
+	ring_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring_mesh.visible = false
+
+	var prompt := Label3D.new()
+	prompt.text = "Empujar  [E / RB]"
+	prompt.font_size = 40
+	prompt.outline_size = 10
+	prompt.pixel_size = 0.005
+	prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	prompt.no_depth_test = true
+	prompt.modulate = Color(1, 0.9, 0.3)
+	prompt.outline_modulate = Color(0.08, 0.08, 0.1)
+	prompt.visible = false
+	_add(scene_root, prompt, "GrabPrompt")
+
+	var audio: Node3D = _add(scene_root, Node3D.new(), "Audio")
+	_audio(audio, "Grab", load("res://assets/audio/sfx/grab.wav"), -6.0)
+	_synchronizer(scene_root, [[".:net_position", ALWAYS], [".:net_rotation", ALWAYS], [".:carrier_count", ON_CHANGE]], 1.0 / 30.0)
+
+	_save(scene_root, CART_SCENE)
 
 #endregion
 
@@ -683,6 +793,34 @@ func _build_hud() -> void:
 	connecting.grow_vertical = Control.GROW_DIRECTION_BOTH
 	connecting.unique_name_in_owner = true
 	connecting.visible = false
+
+	# v5: aviso si faltan portadores (bajo la barra del paquete).
+	var hint := _ui_label(scene_root, "CarryHint", "¡Pesa demasiado!", 18, Color(1.0, 0.7, 0.4), 6)
+	hint.anchor_left = 0.5
+	hint.anchor_right = 0.5
+	hint.offset_left = -360
+	hint.offset_right = 360
+	hint.offset_top = 92
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.unique_name_in_owner = true
+	hint.visible = false
+
+	# v5: selector de gritos (mantén Q / Y y elige con la dirección).
+	var wheel := Control.new()
+	wheel.set_anchors_preset(Control.PRESET_CENTER)
+	wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wheel.unique_name_in_owner = true
+	wheel.visible = false
+	_add(scene_root, wheel, "ShoutWheel")
+	var wheel_items: Array = [["Up", "¡SALTA!", Vector2(0, -150)], ["Left", "¡IZQUIERDA!", Vector2(-230, 0)],
+		["Right", "¡DERECHA!", Vector2(230, 0)], ["Down", "¡ESPERA!", Vector2(0, 150)], ["None", "¡AQUÍ!", Vector2.ZERO]]
+	for item: Array in wheel_items:
+		var l := _ui_label(wheel, item[0], item[1], 34, Color.WHITE, 10)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size = Vector2(260, 50)
+		l.pivot_offset = l.size * 0.5
+		l.position = (item[2] as Vector2) - l.size * 0.5
 
 	_save(scene_root, HUD_SCENE)
 
@@ -1009,7 +1147,7 @@ func _build_test_level() -> void:
 	_block(geo, "WallEast", Vector3(1, 3, 90), Vector3(45.5, 1.5, 0), _materials.wall)
 
 	var labels: Node3D = _add(scene_root, Node3D.new(), "Labels")
-	_label(labels, "Title", "EL PAQUETE\nZona de pruebas · v4", Vector3(2.5, 6.5, -16), 128)
+	_label(labels, "Title", "EL PAQUETE\nZona de pruebas · v5", Vector3(2.5, 6.5, -16), 128)
 
 	# --- Rampas (oeste) ---
 	var ramps: Node3D = _add(geo, Node3D.new(), "Ramps")
@@ -1096,6 +1234,13 @@ func _build_test_level() -> void:
 	_block(carry, "GapPostL", Vector3(1.6, 2.6, 0.5), Vector3(9.25, 1.3, 26.0), _materials.ramp)
 	_block(carry, "GapPostR", Vector3(1.6, 2.6, 0.5), Vector3(11.75, 1.3, 26.0), _materials.ramp)
 	_label(labels, "GapLabel", "Hueco 0,9 m\n(tú cabes, el paquete no)", Vector3(10.5, 3.6, 25.6), 44)
+
+	# --- v5: la carretilla (modo solitario), con el asa hacia el punto de salida ---
+	var cart: Node3D = (load(CART_SCENE) as PackedScene).instantiate()
+	cart.position = Vector3(4.5, 0.05, 1.5)
+	cart.rotation_degrees = Vector3(0, 180, 0)
+	_add(scene_root, cart, "Cart")
+	_label(labels, "CartLabel", "Carretilla\n(para ir solo)", Vector3(4.5, 2.4, 1.5), 44)
 
 	# --- El paquete ---
 	var package: Node3D = (load(PACKAGE_SCENE) as PackedScene).instantiate()
