@@ -230,7 +230,7 @@ func _label(parent: Node, node_name: String, text: String, pos: Vector3, font_si
 	l.text = text
 	l.position = pos
 	l.font_size = font_size
-	l.outline_size = font_size / 5
+	l.outline_size = int(font_size / 5.0)
 	l.pixel_size = 0.006
 	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	l.modulate = Color(1, 0.96, 0.85)
@@ -267,15 +267,15 @@ func _audio(parent: Node, node_name: String, stream: AudioStream, volume_db: flo
 
 
 func _build_player() -> void:
-	var root := CharacterBody3D.new()
-	root.name = "Player"
-	root.set_script(load(PLAYER_SCRIPT))
-	root.collision_layer = LAYER_PLAYER
-	root.collision_mask = LAYER_WORLD | LAYER_PROPS | LAYER_PACKAGE
-	root.floor_max_angle = deg_to_rad(45.0)
-	root.floor_constant_speed = true
-	root.floor_block_on_wall = false
-	_owner = root
+	var scene_root := CharacterBody3D.new()
+	scene_root.name = "Player"
+	scene_root.set_script(load(PLAYER_SCRIPT))
+	scene_root.collision_layer = LAYER_PLAYER
+	scene_root.collision_mask = LAYER_WORLD | LAYER_PROPS | LAYER_PACKAGE
+	scene_root.floor_max_angle = deg_to_rad(45.0)
+	scene_root.floor_constant_speed = true
+	scene_root.floor_block_on_wall = false
+	_owner = scene_root
 
 	var col := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -283,12 +283,12 @@ func _build_player() -> void:
 	capsule.height = 1.8
 	col.shape = capsule
 	col.position = Vector3(0, 0.9, 0)
-	_add(root, col, "CollisionShape3D")
+	_add(scene_root, col, "CollisionShape3D")
 
 	# --- Modelo del repartidor (Blender, assets/models/repartidor.glb) ---
 	# El .glb mira a +Z; el jugador mira a -Z, así que va girado 180°.
 	# Brazos y piernas son piezas aparte (pivote en hombro/cadera) que el script mueve.
-	var model: Node3D = _add(root, Node3D.new(), "Model")
+	var model: Node3D = _add(scene_root, Node3D.new(), "Model")
 	var visual: Node3D = _add(model, Node3D.new(), "Visual")
 	var mesh: Node3D = (load(PLAYER_MODEL) as PackedScene).instantiate()
 	mesh.rotation_degrees = Vector3(0, 180, 0)
@@ -302,13 +302,13 @@ func _build_player() -> void:
 	bar.material_override = _materials.stamina
 	bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	bar.position = Vector3(0, 2.3, 0)
-	_add(root, bar, "StaminaBar")
+	_add(scene_root, bar, "StaminaBar")
 
 	# Cámara.
 	var rig := Node3D.new()
 	rig.set_script(load(CAMERA_SCRIPT))
 	rig.position = Vector3(0, 1.55, 0)
-	_add(root, rig, "CameraRig")
+	_add(scene_root, rig, "CameraRig")
 	var arm := SpringArm3D.new()
 	var arm_shape := SphereShape3D.new()
 	arm_shape.radius = 0.25
@@ -323,7 +323,7 @@ func _build_player() -> void:
 	_add(arm, cam, "Camera3D")
 
 	# Sonido.
-	var audio: Node3D = _add(root, Node3D.new(), "Audio")
+	var audio: Node3D = _add(scene_root, Node3D.new(), "Audio")
 	var steps := AudioStreamRandomizer.new()
 	for i in 4:
 		steps.add_stream(-1, load("res://assets/audio/sfx/footstep_%02d.wav" % (i + 1)))
@@ -348,10 +348,10 @@ func _build_player() -> void:
 	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	name_label.no_depth_test = true
 	name_label.outline_modulate = Color(0.05, 0.05, 0.08)
-	_add(root, name_label, "NameLabel")
+	_add(scene_root, name_label, "NameLabel")
 
 	# Red: el dueño de cada repartidor replica su estado a los demás.
-	_synchronizer(root, [
+	_synchronizer(scene_root, [
 		[".:net_position", ALWAYS], [".:net_yaw", ALWAYS], [".:net_velocity", ALWAYS],
 		[".:stamina", ALWAYS], [".:net_on_floor", ON_CHANGE], [".:is_sprinting", ON_CHANGE],
 		[".:is_exhausted", ON_CHANGE], [".:carry_point", ON_CHANGE], [".:is_dead", ON_CHANGE],
@@ -359,7 +359,7 @@ func _build_player() -> void:
 	var scream := _audio(audio, "Scream", load("res://assets/audio/sfx/fall_scream.wav"), 0.0)
 	scream.unit_size = 30.0
 
-	_save(root, PLAYER_SCENE)
+	_save(scene_root, PLAYER_SCENE)
 
 #endregion
 
@@ -385,28 +385,28 @@ func _flat_label(parent: Node, node_name: String, text: String, pos: Vector3, ro
 
 func _build_package() -> void:
 	var size := Vector3(1.2, 1.2, 1.2)
-	var root := RigidBody3D.new()
-	root.name = "Package"
-	root.set_script(load(PACKAGE_SCRIPT))
-	root.mass = 25.0
-	root.collision_layer = LAYER_PACKAGE
-	root.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
-	root.continuous_cd = true
-	root.angular_damp = 0.5
+	var scene_root := RigidBody3D.new()
+	scene_root.name = "Package"
+	scene_root.set_script(load(PACKAGE_SCRIPT))
+	scene_root.mass = 25.0
+	scene_root.collision_layer = LAYER_PACKAGE
+	scene_root.collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
+	scene_root.continuous_cd = true
+	scene_root.angular_damp = 0.5
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.6
 	pm.bounce = 0.08
-	root.physics_material_override = pm
-	_owner = root
+	scene_root.physics_material_override = pm
+	_owner = scene_root
 
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
 	col.shape = shape
-	_add(root, col, "CollisionShape3D")
+	_add(scene_root, col, "CollisionShape3D")
 
 	# Modelo de Blender (assets/models/paquete.glb): origen en la base, así que baja medio lado.
-	var visual: Node3D = _add(root, Node3D.new(), "Visual")
+	var visual: Node3D = _add(scene_root, Node3D.new(), "Visual")
 	var model: Node3D = (load(PACKAGE_MODEL) as PackedScene).instantiate()
 	model.position = Vector3(0, -size.y * 0.5, 0)
 	_add(visual, model, "Paquete")
@@ -414,7 +414,7 @@ func _build_package() -> void:
 	# Puntos de agarre: las asas recortadas de los lados (a 0,85 m del suelo) y el centro de
 	# las caras delantera y trasera. El anillo amarillo marca el que tienes a mano.
 	var handle_y: float = 0.85 - size.y * 0.5
-	var points: Node3D = _add(root, Node3D.new(), "GrabPoints")
+	var points: Node3D = _add(scene_root, Node3D.new(), "GrabPoints")
 	var defs: Array = [["Left", Vector3(-size.x * 0.5, handle_y, 0), Vector3(0, 0, 90)], ["Right", Vector3(size.x * 0.5, handle_y, 0), Vector3(0, 0, 90)],
 		["Front", Vector3(0, 0, -size.z * 0.5), Vector3(90, 0, 0)], ["Back", Vector3(0, 0, size.z * 0.5), Vector3(90, 0, 0)]]
 	for def: Array in defs:
@@ -439,9 +439,9 @@ func _build_package() -> void:
 	prompt.modulate = Color(1, 0.9, 0.3)
 	prompt.outline_modulate = Color(0.08, 0.08, 0.1)
 	prompt.visible = false
-	_add(root, prompt, "GrabPrompt")
+	_add(scene_root, prompt, "GrabPrompt")
 
-	var audio: Node3D = _add(root, Node3D.new(), "Audio")
+	var audio: Node3D = _add(scene_root, Node3D.new(), "Audio")
 	_audio(audio, "Grab", load("res://assets/audio/sfx/grab.wav"), -4.0)
 	_audio(audio, "Throw", load("res://assets/audio/sfx/throw.wav"), -6.0)
 	var hits := AudioStreamRandomizer.new()
@@ -454,9 +454,9 @@ func _build_package() -> void:
 	_audio(audio, "Crunch", load("res://assets/audio/sfx/package_crunch.wav"), -2.0)
 
 	# Red: lo simula el host; los clientes reciben posición, rotación e integridad.
-	_synchronizer(root, [[".:net_position", ALWAYS], [".:net_rotation", ALWAYS], [".:integrity", ON_CHANGE]])
+	_synchronizer(scene_root, [[".:net_position", ALWAYS], [".:net_rotation", ALWAYS], [".:integrity", ON_CHANGE]])
 
-	_save(root, PACKAGE_SCENE)
+	_save(scene_root, PACKAGE_SCENE)
 
 #endregion
 
@@ -505,10 +505,10 @@ func _particles(parent: Node, node_name: String, amount: int, lifetime: float, p
 
 
 func _build_explosion() -> void:
-	var root := Node3D.new()
-	root.name = "PackageExplosion"
-	root.set_script(load(EXPLOSION_SCRIPT))
-	_owner = root
+	var scene_root := Node3D.new()
+	scene_root.name = "PackageExplosion"
+	scene_root.set_script(load(EXPLOSION_SCRIPT))
+	_owner = scene_root
 
 	# Trozos de cartón.
 	var debris := ParticleProcessMaterial.new()
@@ -525,7 +525,7 @@ func _build_explosion() -> void:
 	debris.scale_max = 1.6
 	var bit := _box_mesh(Vector3(0.24, 0.03, 0.18))
 	bit.material = _materials.cardboard
-	var debris_node := _particles(root, "Debris", 40, 2.6, debris, bit)
+	var debris_node := _particles(scene_root, "Debris", 40, 2.6, debris, bit)
 	debris_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 	# Fogonazo de fuego.
@@ -544,7 +544,7 @@ func _build_explosion() -> void:
 	fire.color_ramp = _gradient([Color(0.95, 0.55, 0.08, 1), Color(0.85, 0.24, 0.02, 1), Color(0.45, 0.08, 0.02, 0.9), Color(0.15, 0.05, 0.02, 0)], [0.0, 0.25, 0.6, 1.0])
 	var fire_ball := _sphere_mesh(0.36)
 	fire_ball.material = _particle_material(true)
-	_particles(root, "Fire", 40, 0.8, fire, fire_ball)
+	_particles(scene_root, "Fire", 40, 0.8, fire, fire_ball)
 
 	# Humo.
 	var smoke := ParticleProcessMaterial.new()
@@ -562,7 +562,7 @@ func _build_explosion() -> void:
 	smoke.color_ramp = _gradient([Color(0.3, 0.28, 0.27, 0.0), Color(0.3, 0.28, 0.27, 0.75), Color(0.55, 0.53, 0.5, 0.0)], [0.0, 0.1, 1.0])
 	var puff := _sphere_mesh(0.6)
 	puff.material = _particle_material(true)
-	var smoke_node := _particles(root, "Smoke", 18, 2.8, smoke, puff)
+	var smoke_node := _particles(scene_root, "Smoke", 18, 2.8, smoke, puff)
 	smoke_node.explosiveness = 0.8
 
 	var flash := OmniLight3D.new()
@@ -570,30 +570,30 @@ func _build_explosion() -> void:
 	flash.omni_range = 10.0
 	flash.light_energy = 0.0
 	flash.position = Vector3(0, 0.6, 0)
-	_add(root, flash, "Flash")
+	_add(scene_root, flash, "Flash")
 
 	var sound := AudioStreamPlayer3D.new()
 	sound.stream = load("res://assets/audio/sfx/explosion.wav")
 	sound.unit_size = 20.0
-	_add(root, sound, "Sound")
+	_add(scene_root, sound, "Sound")
 
-	_save(root, EXPLOSION_SCENE)
+	_save(scene_root, EXPLOSION_SCENE)
 
 
 func _build_death_zone() -> void:
-	var root := Area3D.new()
-	root.name = "DeathZone"
-	root.set_script(load(DEATH_ZONE_SCRIPT))
-	root.collision_layer = 0
-	root.collision_mask = LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
-	root.monitorable = false
-	_owner = root
+	var scene_root := Area3D.new()
+	scene_root.name = "DeathZone"
+	scene_root.set_script(load(DEATH_ZONE_SCRIPT))
+	scene_root.collision_layer = 0
+	scene_root.collision_mask = LAYER_PLAYER | LAYER_PROPS | LAYER_PACKAGE
+	scene_root.monitorable = false
+	_owner = scene_root
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(200, 4, 200)
 	col.shape = shape
-	_add(root, col, "CollisionShape3D")
-	_save(root, DEATH_ZONE_SCENE)
+	_add(scene_root, col, "CollisionShape3D")
+	_save(scene_root, DEATH_ZONE_SCENE)
 
 #endregion
 
@@ -622,10 +622,10 @@ func _ui_label(parent: Node, node_name: String, text: String, size: int, color: 
 
 
 func _build_hud() -> void:
-	var root := CanvasLayer.new()
-	root.name = "HUD"
-	root.set_script(load(HUD_SCRIPT))
-	_owner = root
+	var scene_root := CanvasLayer.new()
+	scene_root.name = "HUD"
+	scene_root.set_script(load(HUD_SCRIPT))
+	_owner = scene_root
 
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0.5
@@ -638,7 +638,7 @@ func _build_hud() -> void:
 	var panel_style := _style(Color(0.07, 0.08, 0.12, 0.78), 10)
 	panel_style.set_content_margin_all(12)
 	panel.add_theme_stylebox_override(&"panel", panel_style)
-	_add(root, panel, "PackagePanel")
+	_add(scene_root, panel, "PackagePanel")
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override(&"separation", 6)
@@ -675,8 +675,8 @@ func _build_hud() -> void:
 	net.add_theme_stylebox_override(&"normal", net_style)
 	net.unique_name_in_owner = true
 	net.visible = false
-	_add(root, net, "NetInfo")
-	var connecting := _ui_label(root, "Connecting", "Conectando con el host…", 36, Color(1, 0.9, 0.5), 8)
+	_add(scene_root, net, "NetInfo")
+	var connecting := _ui_label(scene_root, "Connecting", "Conectando con el host…", 36, Color(1, 0.9, 0.5), 8)
 	connecting.set_anchors_preset(Control.PRESET_CENTER)
 	connecting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	connecting.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -684,24 +684,24 @@ func _build_hud() -> void:
 	connecting.unique_name_in_owner = true
 	connecting.visible = false
 
-	_save(root, HUD_SCENE)
+	_save(scene_root, HUD_SCENE)
 
 
 func _build_defeat_screen() -> void:
-	var root := CanvasLayer.new()
-	root.name = "DefeatScreen"
-	root.layer = 10
-	root.set_script(load(DEFEAT_SCRIPT))
-	_owner = root
+	var scene_root := CanvasLayer.new()
+	scene_root.name = "DefeatScreen"
+	scene_root.layer = 10
+	scene_root.set_script(load(DEFEAT_SCRIPT))
+	_owner = scene_root
 
 	var overlay := ColorRect.new()
 	overlay.color = Color(0.05, 0.02, 0.02, 0.72)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_add(root, overlay, "Overlay")
+	_add(scene_root, overlay, "Overlay")
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_add(root, center, "Center")
+	_add(scene_root, center, "Center")
 
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(640, 0)
@@ -755,9 +755,9 @@ func _build_defeat_screen() -> void:
 	var trombone := AudioStreamPlayer.new()
 	trombone.stream = load("res://assets/audio/sfx/sad_trombone.wav")
 	trombone.volume_db = -3.0
-	_add(root, trombone, "Trombone")
+	_add(scene_root, trombone, "Trombone")
 
-	_save(root, DEFEAT_SCENE)
+	_save(scene_root, DEFEAT_SCENE)
 
 #endregion
 
@@ -798,27 +798,27 @@ func _menu_edit(parent: Node, node_name: String, text: String, placeholder: Stri
 
 
 func _build_main_menu() -> void:
-	var root := Control.new()
-	root.name = "MainMenu"
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.set_script(load(MENU_SCRIPT))
-	_owner = root
+	var scene_root := Control.new()
+	scene_root.name = "MainMenu"
+	scene_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scene_root.set_script(load(MENU_SCRIPT))
+	_owner = scene_root
 
 	var bg := ColorRect.new()
 	bg.color = Color(0.09, 0.09, 0.106)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_add(root, bg, "Background")
+	_add(scene_root, bg, "Background")
 	# Franja amarilla de Envíos Rayo, inclinada, detrás del título.
 	var band := ColorRect.new()
 	band.color = Color(1.0, 0.78, 0.24, 0.12)
 	band.position = Vector2(-200, 120)
 	band.size = Vector2(2400, 120)
 	band.rotation = deg_to_rad(-6)
-	_add(root, band, "Band")
+	_add(scene_root, band, "Band")
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_add(root, center, "Center")
+	_add(scene_root, center, "Center")
 	var vbox := VBoxContainer.new()
 	vbox.custom_minimum_size = Vector2(520, 0)
 	vbox.add_theme_constant_override(&"separation", 12)
@@ -854,7 +854,7 @@ func _build_main_menu() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
 
-	_save(root, MENU_SCENE)
+	_save(scene_root, MENU_SCENE)
 
 #endregion
 
@@ -956,10 +956,10 @@ func _prop_ball(parent: Node, node_name: String, pos: Vector3) -> void:
 
 
 func _build_test_level() -> void:
-	var root := Node3D.new()
-	root.name = "TestLevel"
-	root.set_script(load(LEVEL_SCRIPT))
-	_owner = root
+	var scene_root := Node3D.new()
+	scene_root.name = "TestLevel"
+	scene_root.set_script(load(LEVEL_SCRIPT))
+	_owner = scene_root
 
 	# --- Ambiente: cielo de apocalipsis suave ---
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -984,7 +984,7 @@ func _build_test_level() -> void:
 	env.fog_sky_affect = 0.4
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
-	_add(root, world_env, "WorldEnvironment")
+	_add(scene_root, world_env, "WorldEnvironment")
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, -38, 0)
@@ -992,10 +992,10 @@ func _build_test_level() -> void:
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
-	_add(root, sun, "Sun")
+	_add(scene_root, sun, "Sun")
 
 	# --- Suelo y bordes ---
-	var geo: Node3D = _add(root, Node3D.new(), "Geometry")
+	var geo: Node3D = _add(scene_root, Node3D.new(), "Geometry")
 	# Suelo en 4 trozos dejando un agujero al vacío de 8 × 8 m (x -38..-30, z -38..-30).
 	_block(geo, "FloorWest", Vector3(7, 1, 90), Vector3(-41.5, -0.5, 0), _materials.floor)
 	_block(geo, "FloorEast", Vector3(75, 1, 90), Vector3(7.5, -0.5, 0), _materials.floor)
@@ -1008,7 +1008,7 @@ func _build_test_level() -> void:
 	_block(geo, "WallWest", Vector3(1, 3, 90), Vector3(-45.5, 1.5, 0), _materials.wall)
 	_block(geo, "WallEast", Vector3(1, 3, 90), Vector3(45.5, 1.5, 0), _materials.wall)
 
-	var labels: Node3D = _add(root, Node3D.new(), "Labels")
+	var labels: Node3D = _add(scene_root, Node3D.new(), "Labels")
 	_label(labels, "Title", "EL PAQUETE\nZona de pruebas · v4", Vector3(2.5, 6.5, -16), 128)
 
 	# --- Rampas (oeste) ---
@@ -1060,7 +1060,7 @@ func _build_test_level() -> void:
 	_label(labels, "PillarsLabel", "Columnas", Vector3(-7.4, 5.0, 9.0), 56)
 
 	# --- Cajas físicas (sureste) ---
-	var props: Node3D = _add(root, Node3D.new(), "Props")
+	var props: Node3D = _add(scene_root, Node3D.new(), "Props")
 	var small_positions: Array = [Vector3(4, 0.25, 9), Vector3(5, 0.25, 9.6), Vector3(4.6, 0.75, 9.3), Vector3(6.2, 0.25, 10.4), Vector3(3.4, 0.25, 11), Vector3(5.5, 0.25, 11.5)]
 	for i in small_positions.size():
 		_prop_box(props, "SmallBox%d" % (i + 1), 0.5, small_positions[i], 4.0, _materials.crate, i * 23.0)
@@ -1100,7 +1100,7 @@ func _build_test_level() -> void:
 	# --- El paquete ---
 	var package: Node3D = (load(PACKAGE_SCENE) as PackedScene).instantiate()
 	package.position = Vector3(0, 0.6, 0.5)
-	_add(root, package, "Package")
+	_add(scene_root, package, "Package")
 
 	_label(labels, "PitLabel", "¡VACÍO!\n(paquete que cae, paquete que explota)", Vector3(-34, 3.2, -29.5), 52)
 	_label(labels, "DropLabel", "Tíralo desde aquí arriba\npara probar los golpes", Vector3(18, 4.4, -30.0), 44)
@@ -1108,32 +1108,32 @@ func _build_test_level() -> void:
 	# --- v3: el vacío, el HUD ---
 	var death_zone: Node3D = (load(DEATH_ZONE_SCENE) as PackedScene).instantiate()
 	death_zone.position = Vector3(0, -8, 0)
-	_add(root, death_zone, "DeathZone")
-	_add(root, (load(HUD_SCENE) as PackedScene).instantiate(), "HUD")
+	_add(scene_root, death_zone, "DeathZone")
+	_add(scene_root, (load(HUD_SCENE) as PackedScene).instantiate(), "HUD")
 
 	# --- Jugadores (v4): el host los crea con el spawner, uno por jugador conectado ---
-	var spawns: Node3D = _add(root, Node3D.new(), "SpawnPoints")
+	var spawns: Node3D = _add(scene_root, Node3D.new(), "SpawnPoints")
 	var spawn_positions: Array = [Vector3(0, 0, 4), Vector3(2.2, 0, 4.4), Vector3(-2.2, 0, 4.4), Vector3(0, 0, 6.5)]
 	for i in spawn_positions.size():
 		var spawn := Marker3D.new()
 		spawn.position = spawn_positions[i]
 		_add(spawns, spawn, "Spawn%d" % (i + 1))
-	_add(root, Node3D.new(), "Players")
+	_add(scene_root, Node3D.new(), "Players")
 	var spawner := MultiplayerSpawner.new()
 	spawner.spawn_path = NodePath("../Players")
 	spawner.spawn_limit = 4
-	_add(root, spawner, "PlayerSpawner")
+	_add(scene_root, spawner, "PlayerSpawner")
 
-	_save(root, LEVEL_SCENE)
+	_save(scene_root, LEVEL_SCENE)
 
 #endregion
 
 
-func _save(root: Node, path: String) -> void:
+func _save(scene_root: Node, path: String) -> void:
 	var packed := PackedScene.new()
-	var err: Error = packed.pack(root)
+	var err: Error = packed.pack(scene_root)
 	assert(err == OK, "No se pudo empaquetar " + path)
 	err = ResourceSaver.save(packed, path)
 	assert(err == OK, "No se pudo guardar " + path)
 	print("  guardado ", path)
-	root.free()
+	scene_root.free()

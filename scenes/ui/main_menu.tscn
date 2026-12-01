@@ -198,20 +198,20 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[node name="MainMenu" type="Control" unique_id=1895982178]
+[node name="MainMenu" type="Control" unique_id=1156044465]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_sl1te")
 
-[node name="Background" type="ColorRect" parent="." unique_id=1404598578]
+[node name="Background" type="ColorRect" parent="." unique_id=1013059568]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.09, 0.09, 0.106, 1)
 
-[node name="Band" type="ColorRect" parent="." unique_id=166749525]
+[node name="Band" type="ColorRect" parent="." unique_id=1778425602]
 layout_mode = 0
 offset_left = -200.0
 offset_top = 120.0
@@ -220,24 +220,24 @@ offset_bottom = 240.0
 rotation = -0.10471976
 color = Color(1, 0.78, 0.24, 0.12)
 
-[node name="Center" type="CenterContainer" parent="." unique_id=803597155]
+[node name="Center" type="CenterContainer" parent="." unique_id=2114361453]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="VBox" type="VBoxContainer" parent="Center" unique_id=179667435]
+[node name="VBox" type="VBoxContainer" parent="Center" unique_id=1768347101]
 custom_minimum_size = Vector2(520, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Overline" type="Label" parent="Center/VBox" unique_id=1688184113]
+[node name="Overline" type="Label" parent="Center/VBox" unique_id=782994094]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 0.78, 0.24, 1)
 text = "ENVÍOS RAYO S.L. PRESENTA"
 horizontal_alignment = 1
 
-[node name="Title" type="Label" parent="Center/VBox" unique_id=1779096916]
+[node name="Title" type="Label" parent="Center/VBox" unique_id=1468553707]
 layout_mode = 2
 theme_override_font_sizes/font_size = 96
 theme_override_colors/font_color = Color(0.96, 0.93, 0.86, 1)
@@ -246,24 +246,24 @@ theme_override_constants/outline_size = 12
 text = "EL PAQUETE"
 horizontal_alignment = 1
 
-[node name="Tagline" type="Label" parent="Center/VBox" unique_id=1730141992]
+[node name="Tagline" type="Label" parent="Center/VBox" unique_id=401647238]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.7, 0.68, 0.63, 1)
 text = "El mundo se acaba. Tu turno, no."
 horizontal_alignment = 1
 
-[node name="Gap" type="Control" parent="Center/VBox" unique_id=1760980148]
+[node name="Gap" type="Control" parent="Center/VBox" unique_id=892811972]
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 
-[node name="NameCaption" type="Label" parent="Center/VBox" unique_id=347495792]
+[node name="NameCaption" type="Label" parent="Center/VBox" unique_id=1836419094]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.7, 0.68, 0.63, 1)
 text = "Tu nombre de repartidor"
 
-[node name="NameEdit" type="LineEdit" parent="Center/VBox" unique_id=1105623370]
+[node name="NameEdit" type="LineEdit" parent="Center/VBox" unique_id=1715215844]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
@@ -273,7 +273,7 @@ theme_override_font_sizes/font_size = 20
 text = "Repartidor"
 placeholder_text = "Repartidor"
 
-[node name="SoloButton" type="Button" parent="Center/VBox" unique_id=209056026]
+[node name="SoloButton" type="Button" parent="Center/VBox" unique_id=1425071184]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
@@ -288,7 +288,7 @@ theme_override_colors/font_hover_color = Color(0.1, 0.08, 0.05, 1)
 theme_override_font_sizes/font_size = 22
 text = "Jugar solo"
 
-[node name="HostButton" type="Button" parent="Center/VBox" unique_id=1419919172]
+[node name="HostButton" type="Button" parent="Center/VBox" unique_id=841988522]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
@@ -303,11 +303,11 @@ theme_override_colors/font_hover_color = Color(0.95, 0.92, 0.85, 1)
 theme_override_font_sizes/font_size = 22
 text = "Crear partida (hasta 4)"
 
-[node name="JoinRow" type="HBoxContainer" parent="Center/VBox" unique_id=1106205456]
+[node name="JoinRow" type="HBoxContainer" parent="Center/VBox" unique_id=1551705765]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="IpEdit" type="LineEdit" parent="Center/VBox/JoinRow" unique_id=1776218207]
+[node name="IpEdit" type="LineEdit" parent="Center/VBox/JoinRow" unique_id=879727119]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
@@ -317,7 +317,7 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_8ekit")
 theme_override_font_sizes/font_size = 20
 placeholder_text = "IP del host (p. ej. 192.168.1.20)"
 
-[node name="JoinButton" type="Button" parent="Center/VBox/JoinRow" unique_id=692629259]
+[node name="JoinButton" type="Button" parent="Center/VBox/JoinRow" unique_id=16714934]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 48)
 layout_mode = 2
@@ -332,7 +332,7 @@ theme_override_colors/font_hover_color = Color(0.95, 0.92, 0.85, 1)
 theme_override_font_sizes/font_size = 22
 text = "Unirse"
 
-[node name="QuitButton" type="Button" parent="Center/VBox" unique_id=1187633]
+[node name="QuitButton" type="Button" parent="Center/VBox" unique_id=54463713]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
@@ -347,7 +347,7 @@ theme_override_colors/font_hover_color = Color(0.95, 0.92, 0.85, 1)
 theme_override_font_sizes/font_size = 22
 text = "Salir"
 
-[node name="Status" type="Label" parent="Center/VBox" unique_id=966207578]
+[node name="Status" type="Label" parent="Center/VBox" unique_id=840883161]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
@@ -355,7 +355,7 @@ theme_override_colors/font_color = Color(1, 0.6, 0.45, 1)
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="Hint" type="Label" parent="Center/VBox" unique_id=1299431231]
+[node name="Hint" type="Label" parent="Center/VBox" unique_id=585855853]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.5, 0.49, 0.47, 1)

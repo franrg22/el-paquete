@@ -209,9 +209,9 @@ func _run_client() -> void:
 	await _seconds(0.5)
 	var err: Error = NetworkManager.start_join("Cliente", "127.0.0.1", port)
 	_check("Se conecta", err == OK, error_string(err))
-	var ready: bool = await _wait_until(func() -> bool: return _local() != null and GameManager.players.size() == 2 and GameManager.package != null, 20.0)
-	_check("Ve su repartidor, el del host y el paquete", ready, "%d jugadores" % GameManager.players.size())
-	if not ready:
+	var all_there: bool = await _wait_until(func() -> bool: return _local() != null and GameManager.players.size() == 2 and GameManager.package != null, 20.0)
+	_check("Ve su repartidor, el del host y el paquete", all_there, "%d jugadores" % GameManager.players.size())
+	if not all_there:
 		_finish()
 		return
 	var player: Player = _local()

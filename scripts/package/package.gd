@@ -311,8 +311,8 @@ func _orientation_torque(player: Player, index: int) -> Vector3:
 		error = -error # Camino corto.
 	var angle: float = error.get_angle()
 	var axis: Vector3 = error.get_axis() if angle > 0.0001 else Vector3.ZERO
-	var inertia: float = mass * _inertia_factor
-	return (axis * angle * rotation_stiffness - angular_velocity * rotation_damping) * inertia
+	var box_inertia: float = mass * _inertia_factor
+	return (axis * angle * rotation_stiffness - angular_velocity * rotation_damping) * box_inertia
 
 
 func _get_grab_normal_local(index: int) -> Vector3:

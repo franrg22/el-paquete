@@ -571,7 +571,7 @@ func throw_package() -> void:
 
 
 ## (Host) El paquete ha concedido el agarre: se lo dice al dueño de este repartidor.
-func confirm_grab(package: Package, index: int) -> void:
+func confirm_grab(_package: Package, index: int) -> void:
 	if is_local:
 		_on_grab_confirmed(index)
 	else:
@@ -594,7 +594,7 @@ func _on_grab_confirmed(index: int) -> void:
 
 
 ## (Host) El paquete se ha soltado (a mano, lanzado, estirado o destruido): avisa al dueño.
-func notify_package_released(package: Package, reason: StringName) -> void:
+func notify_package_released(_package: Package, reason: StringName) -> void:
 	if is_local:
 		_on_released(reason)
 	else:

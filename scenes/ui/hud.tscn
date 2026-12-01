@@ -38,10 +38,10 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[node name="HUD" type="CanvasLayer" unique_id=198176255]
+[node name="HUD" type="CanvasLayer" unique_id=1410840255]
 script = ExtResource("1_0mwgc")
 
-[node name="PackagePanel" type="PanelContainer" parent="." unique_id=1324961013]
+[node name="PackagePanel" type="PanelContainer" parent="." unique_id=1952036073]
 unique_name_in_owner = true
 anchors_preset = 5
 anchor_left = 0.5
@@ -52,14 +52,14 @@ offset_right = 210.0
 offset_bottom = 86.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_hqnrr")
 
-[node name="VBox" type="VBoxContainer" parent="PackagePanel" unique_id=926529818]
+[node name="VBox" type="VBoxContainer" parent="PackagePanel" unique_id=2017195398]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Row" type="HBoxContainer" parent="PackagePanel/VBox" unique_id=848476731]
+[node name="Row" type="HBoxContainer" parent="PackagePanel/VBox" unique_id=530026162]
 layout_mode = 2
 
-[node name="Name" type="Label" parent="PackagePanel/VBox/Row" unique_id=1484996283]
+[node name="Name" type="Label" parent="PackagePanel/VBox/Row" unique_id=435439647]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 18
@@ -68,7 +68,7 @@ theme_override_colors/font_outline_color = Color(0.06, 0.06, 0.08, 1)
 theme_override_constants/outline_size = 4
 text = "📦  PAQUETE · FRÁGIL"
 
-[node name="IntegrityValue" type="Label" parent="PackagePanel/VBox/Row" unique_id=1969374658]
+[node name="IntegrityValue" type="Label" parent="PackagePanel/VBox/Row" unique_id=513122314]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
@@ -77,7 +77,7 @@ theme_override_colors/font_outline_color = Color(0.06, 0.06, 0.08, 1)
 theme_override_constants/outline_size = 4
 text = "100 %"
 
-[node name="IntegrityBar" type="ProgressBar" parent="PackagePanel/VBox" unique_id=712635566]
+[node name="IntegrityBar" type="ProgressBar" parent="PackagePanel/VBox" unique_id=1679046125]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
@@ -86,7 +86,7 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_8qguk")
 value = 100.0
 show_percentage = false
 
-[node name="NetInfo" type="RichTextLabel" parent="." unique_id=435442043]
+[node name="NetInfo" type="RichTextLabel" parent="." unique_id=1054595040]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(460, 0)
@@ -101,7 +101,7 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 
-[node name="Connecting" type="Label" parent="." unique_id=932143946]
+[node name="Connecting" type="Label" parent="." unique_id=1823864104]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 8
