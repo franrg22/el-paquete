@@ -203,7 +203,8 @@ def on_face(objs, angle_deg: float) -> None:
         o.matrix_world = rot @ o.matrix_world
 
 
-def join(parts, name: str):
+def join(parts, name: str, pivot=(0, 0, 0)):
+    """Une piezas en un objeto. El origen queda en `pivot` (por defecto, el suelo)."""
     bpy.ops.object.select_all(action="DESELECT")
     for p in parts:
         p.select_set(True)
@@ -212,9 +213,10 @@ def join(parts, name: str):
     obj = bpy.context.active_object
     obj.name = name
     obj.data.name = name
-    bpy.context.scene.cursor.location = (0, 0, 0)
+    bpy.context.scene.cursor.location = pivot
     bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    # La posición NO se aplica: así el origen (pivote) se queda donde lo hemos puesto.
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     # Cada pieza ya trae sus normales bien: recalcularlas en conjunto voltea las pegatinas finas.
     for p in list(PARTS):
         if p.name not in bpy.data.objects:
@@ -284,12 +286,14 @@ def build_repartidor():
     tirita = mat("Tirita", "#F2D7B6", 0.7)
     chapa = mat("Chapa", "#E8E8E8", 0.35, metal=0.6)
 
-    # Piernas y botas.
+    # Piernas y botas: piezas aparte con el pivote en la cadera (para balancearlas al andar).
+    limbs = []
     for x in (-0.1, 0.1):
         box((0.15, 0.28, 0.1), (x, -0.03, 0.05), botas, bevel=0.035, segments=2)
         box((0.16, 0.29, 0.03), (x, -0.03, 0.015), botas, bevel=0.01)  # suela gorda
         cylinder(0.082, 0.72, (x, 0, 0.45), pantalon)
         box((0.12, 0.04, 0.11), (x, -0.08, 0.42), botas, bevel=0.018, segments=2)  # rodilleras
+        limbs.append(join(take_parts(), "PiernaIzq" if x > 0 else "PiernaDer", (x, 0, 0.8)))
     # Cadera, cinturón, hebilla.
     cylinder(0.2, 0.14, (0, 0, 0.84), pantalon, scale=(1, 0.7, 1))
     cylinder(0.205, 0.055, (0, 0, 0.9), botas, scale=(1, 0.71, 1))
@@ -311,10 +315,14 @@ def build_repartidor():
     box((0.035, 0.012, 0.03), (0.16, -0.21, 0.94), amarillo, bevel=0.004)
     limb((-0.15, -0.15, 1.36), (0.12, -0.165, 0.97), 0.016, correa, verts=6)
     limb((-0.15, 0.15, 1.36), (0.2, 0.135, 0.98), 0.016, correa, verts=6)
-    # Brazos en A con mangas remangadas y guantes.
+    # Brazos en A con mangas remangadas y guantes: piezas aparte con el pivote en el hombro
+    # (en el juego se estiran hacia el paquete y se balancean al andar).
+    body_parts = take_parts()
     for side in (-1, 1):
         arm(side, (side * 0.245, 0, 1.3), 0.27, 0.25, uniforme, piel, guantes, 0.062, 0.048, 0.068,
             cuff_mat=uniforme, rolled=True)
+        limbs.append(join(take_parts(), "BrazoIzq" if side > 0 else "BrazoDer", (side * 0.245, 0, 1.3)))
+    PARTS.extend(body_parts)
     # Cuello y cabeza (1/4 de la altura con la gorra).
     cylinder(0.06, 0.1, (0, 0, 1.39), piel)
     sphere(0.19, (0, 0, 1.53), piel, scale=(1, 0.96, 1.05), segments=16, rings=10)
@@ -338,7 +346,7 @@ def build_repartidor():
     flat_shape(bolt_points(0.09), 0.006, negro, frame((0, -0.185, 1.67)) @ Matrix.Rotation(math.radians(-25), 4, "X"))
     box((0.08, 0.02, 0.025), (0, 0.205, 1.62), guantes, bevel=0.006)
     cap = join(take_parts(), "Gorra")
-    return [body, cap]
+    return [body, cap] + limbs
 
 
 # ---------------------------------------------------------------------------

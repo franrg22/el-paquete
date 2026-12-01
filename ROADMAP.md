@@ -139,6 +139,14 @@ chocar se comporta de forma física y divertida.
 > - Nivel: agujero de 8 × 8 m al vacío con un puente estrecho.
 > - Los tests ahora son escenas (`godot --headless res://tools/tests/<test>.tscn`) para que carguen
 >   los autoloads: 18 de movimiento + 16 del paquete + 20 de integridad, todo OK.
+>
+> 🎨 **Modelos 3D (adelantados a petición, 2026-12-01).** Hechos en Blender con un script
+> (`tools/blender/build_models.py`) a partir de `referencias/modelos/`: repartidor, paquete,
+> carretilla, El Jefe y Sr. Gómez (`assets/models/*.glb`, `.blend` en `arte/blender/`).
+> Ya en el juego: el repartidor (brazos y piernas como piezas aparte, animados por código:
+> balanceo al andar y brazos hacia las asas al cargar) y el paquete (las asas de los lados son
+> los puntos de agarre). La carretilla, El Jefe y Sr. Gómez esperan a su versión (v5, v7, v10).
+> Pendiente: mejorar las proporciones de El Jefe.
 
 ---
 

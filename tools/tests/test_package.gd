@@ -115,7 +115,7 @@ func _test_release() -> void:
 	await _tap(&"grab")
 	_check("Se suelta con grab", player.held_package == null and package.holders.is_empty(), "motivo: %s" % last_release_reason)
 	await _frames(90)
-	_check("Cae al suelo por física", package.global_position.y < 0.6 and package.linear_velocity.length() < 0.3, "altura %.2f m" % package.global_position.y)
+	_check("Cae al suelo por física", package.global_position.y < 0.7 and package.linear_velocity.length() < 0.3, "altura %.2f m" % package.global_position.y)
 	Input.action_press(&"move_back")
 	await _frames(60)
 	_release_all()

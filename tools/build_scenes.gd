@@ -19,6 +19,8 @@ const STAMINA_SHADER: String = "res://assets/shaders/stamina_bar.gdshader"
 const PLAYER_SCRIPT: String = "res://scripts/player/player.gd"
 const CAMERA_SCRIPT: String = "res://scripts/player/camera_rig.gd"
 const PLAYER_SCENE: String = "res://scenes/player/player.tscn"
+const PLAYER_MODEL: String = "res://assets/models/repartidor.glb"
+const PACKAGE_MODEL: String = "res://assets/models/paquete.glb"
 const LEVEL_SCENE: String = "res://scenes/levels/test_level.tscn"
 const PACKAGE_SCRIPT: String = "res://scripts/package/package.gd"
 const PACKAGE_SCENE: String = "res://scenes/package/package.tscn"
@@ -260,42 +262,14 @@ func _build_player() -> void:
 	col.position = Vector3(0, 0.9, 0)
 	_add(root, col, "CollisionShape3D")
 
-	# --- Muñeco placeholder (mira hacia -Z) ---
+	# --- Modelo del repartidor (Blender, assets/models/repartidor.glb) ---
+	# El .glb mira a +Z; el jugador mira a -Z, así que va girado 180°.
+	# Brazos y piernas son piezas aparte (pivote en hombro/cadera) que el script mueve.
 	var model: Node3D = _add(root, Node3D.new(), "Model")
 	var visual: Node3D = _add(model, Node3D.new(), "Visual")
-
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.35
-	body_mesh.height = 1.8
-	_mesh(visual, "Body", body_mesh, Vector3(0, 0.9, 0), _materials.uniform)
-
-	# Gorra de Envíos Rayo: la visera marca hacia dónde mira.
-	var cap: Node3D = _add(visual, Node3D.new(), "Cap")
-	cap.position = Vector3(0, 1.66, 0)
-	var crown := CylinderMesh.new()
-	crown.top_radius = 0.3
-	crown.bottom_radius = 0.37
-	crown.height = 0.2
-	_mesh(cap, "Crown", crown, Vector3(0, 0.06, 0), _materials.navy)
-	var top := SphereMesh.new()
-	top.radius = 0.3
-	top.height = 0.3
-	top.is_hemisphere = true
-	_mesh(cap, "Top", top, Vector3(0, 0.16, 0), _materials.navy)
-	_mesh(cap, "Brim", _box_mesh(Vector3(0.5, 0.04, 0.34)), Vector3(0, -0.02, -0.4), _materials.navy, Vector3(-6, 0, 0))
-	_mesh(cap, "Logo", _box_mesh(Vector3(0.14, 0.12, 0.04)), Vector3(0, 0.07, -0.33), _materials.uniform, Vector3(0, 0, 20))
-
-	# Ojos (también ayudan a ver la orientación).
-	for side: int in [-1, 1]:
-		var eye := _mesh(visual, "Eye" + ("L" if side < 0 else "R"), _sphere_mesh(0.075), Vector3(0.12 * side, 1.43, -0.3), _materials.eye_white)
-		_mesh(eye, "Pupil", _sphere_mesh(0.04), Vector3(0, 0, -0.055), _materials.eye_pupil)
-
-	# Mochila de reparto a la espalda.
-	_mesh(visual, "Backpack", _box_mesh(Vector3(0.5, 0.55, 0.28)), Vector3(0, 1.05, 0.38), _materials.navy)
-	# Manos flotantes placeholder (se agarran al paquete al cargar).
-	_mesh(visual, "HandL", _sphere_mesh(0.11), Vector3(-0.45, 0.85, -0.05), _materials.uniform)
-	_mesh(visual, "HandR", _sphere_mesh(0.11), Vector3(0.45, 0.85, -0.05), _materials.uniform)
-	_mesh(visual, "BackpackStripe", _box_mesh(Vector3(0.52, 0.08, 0.29)), Vector3(0, 1.12, 0.38), _materials.uniform)
+	var mesh: Node3D = (load(PLAYER_MODEL) as PackedScene).instantiate()
+	mesh.rotation_degrees = Vector3(0, 180, 0)
+	_add(visual, mesh, "Repartidor")
 
 	# Barra de stamina (aparece solo cuando no está llena).
 	var bar := MeshInstance3D.new()
@@ -368,7 +342,7 @@ func _flat_label(parent: Node, node_name: String, text: String, pos: Vector3, ro
 
 
 func _build_package() -> void:
-	var size := Vector3(1.2, 1.0, 1.0)
+	var size := Vector3(1.2, 1.2, 1.2)
 	var root := RigidBody3D.new()
 	root.name = "Package"
 	root.set_script(load(PACKAGE_SCRIPT))
@@ -389,28 +363,17 @@ func _build_package() -> void:
 	col.shape = shape
 	_add(root, col, "CollisionShape3D")
 
+	# Modelo de Blender (assets/models/paquete.glb): origen en la base, así que baja medio lado.
 	var visual: Node3D = _add(root, Node3D.new(), "Visual")
-	_mesh(visual, "Box", _box_mesh(size), Vector3.ZERO, _materials.cardboard)
-	# Cinta de embalar: por arriba y bajando por los lados cortos.
-	_mesh(visual, "TapeTop", _box_mesh(Vector3(size.x + 0.01, 0.012, 0.22)), Vector3(0, size.y * 0.5, 0), _materials.tape)
-	_mesh(visual, "TapeLeft", _box_mesh(Vector3(0.012, size.y * 0.45, 0.22)), Vector3(-size.x * 0.5, size.y * 0.27, 0), _materials.tape)
-	_mesh(visual, "TapeRight", _box_mesh(Vector3(0.012, size.y * 0.45, 0.22)), Vector3(size.x * 0.5, size.y * 0.27, 0), _materials.tape)
-	# Etiqueta de envío en la tapa.
-	_mesh(visual, "ShippingLabel", _box_mesh(Vector3(0.46, 0.006, 0.3)), Vector3(0.3, size.y * 0.5 + 0.004, 0.28), _materials.paper)
-	_flat_label(visual, "ShippingText", "ENVÍOS RAYO S.L.\nPara: Sr. Gómez\nÚltimo Refugio\nFin del Mapa", Vector3(0.3, size.y * 0.5 + 0.009, 0.28), Vector3(-90, 0, 0), 22, Color(0.1, 0.1, 0.12))
-	# "FRÁGIL" en las dos caras grandes.
-	var red := Color(0.78, 0.1, 0.08)
-	_flat_label(visual, "FragileFront", "FRÁGIL", Vector3(0, 0.27, -size.z * 0.5 - 0.003), Vector3(0, 180, -6), 64, red)
-	_flat_label(visual, "FragileBack", "FRÁGIL", Vector3(0, 0.27, size.z * 0.5 + 0.003), Vector3(0, 0, 5), 64, red)
-	_flat_label(visual, "UpFront", "↑ ESTE LADO ARRIBA ↑", Vector3(0, -0.3, -size.z * 0.5 - 0.003), Vector3(0, 180, 0), 26, Color(0.15, 0.12, 0.1))
-	_flat_label(visual, "UpBack", "↑ ESTE LADO ARRIBA ↑", Vector3(0, -0.3, size.z * 0.5 + 0.003), Vector3.ZERO, 26, Color(0.15, 0.12, 0.1))
-	# Pegatina del rayo en los lados cortos.
-	for side: int in [-1, 1]:
-		_mesh(visual, "Sticker" + ("L" if side < 0 else "R"), _box_mesh(Vector3(0.01, 0.2, 0.14)), Vector3(side * (size.x * 0.5 + 0.004), -0.18, 0), _materials.uniform, Vector3(25, 0, 0))
+	var model: Node3D = (load(PACKAGE_MODEL) as PackedScene).instantiate()
+	model.position = Vector3(0, -size.y * 0.5, 0)
+	_add(visual, model, "Paquete")
 
-	# Puntos de agarre: centro de cada cara lateral. El anillo amarillo marca el que tienes a mano.
+	# Puntos de agarre: las asas recortadas de los lados (a 0,85 m del suelo) y el centro de
+	# las caras delantera y trasera. El anillo amarillo marca el que tienes a mano.
+	var handle_y: float = 0.85 - size.y * 0.5
 	var points: Node3D = _add(root, Node3D.new(), "GrabPoints")
-	var defs: Array = [["Left", Vector3(-size.x * 0.5, 0, 0), Vector3(0, 0, 90)], ["Right", Vector3(size.x * 0.5, 0, 0), Vector3(0, 0, 90)],
+	var defs: Array = [["Left", Vector3(-size.x * 0.5, handle_y, 0), Vector3(0, 0, 90)], ["Right", Vector3(size.x * 0.5, handle_y, 0), Vector3(0, 0, 90)],
 		["Front", Vector3(0, 0, -size.z * 0.5), Vector3(90, 0, 0)], ["Back", Vector3(0, 0, size.z * 0.5), Vector3(90, 0, 0)]]
 	for def: Array in defs:
 		var marker := Marker3D.new()
@@ -949,7 +912,7 @@ func _build_test_level() -> void:
 
 	# --- El paquete ---
 	var package: Node3D = (load(PACKAGE_SCENE) as PackedScene).instantiate()
-	package.position = Vector3(0, 0.5, 0.5)
+	package.position = Vector3(0, 0.6, 0.5)
 	_add(root, package, "Package")
 
 	_label(labels, "PitLabel", "¡VACÍO!\n(paquete que cae, paquete que explota)", Vector3(-34, 3.2, -29.5), 52)

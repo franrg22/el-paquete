@@ -22,30 +22,45 @@ func _run() -> void:
 	package = level.get_node("Package") as Package
 	for i in 30: await get_tree().physics_frame
 
-	# 1) Cargando un paquete ya tocado: HUD en amarillo y caja abollada.
-	package.apply_damage(48.0)
-	player.global_position = Vector3(0, 0, 1.6)
-	for i in 10: await get_tree().physics_frame
-	player.try_grab()
-	Input.action_press(&"move_forward")
+	# 1) Corriendo (balanceo de brazos y piernas).
+	player.global_position = Vector3(-30, 0, 30)
+	player.reset_physics_interpolation()
+	Input.action_press(&"move_right")
+	Input.action_press(&"sprint")
 	for i in 40: await get_tree().physics_frame
-	Input.action_release(&"move_forward")
-	player.camera_rig.yaw = deg_to_rad(-55)
+	player.camera_rig.yaw = deg_to_rad(20)
+	player.camera_rig.pitch = deg_to_rad(-8)
+	player.camera_rig.spring_arm.spring_length = 3.5
+	await _shot(out + "/01_corriendo.png", 6)
+	Input.action_release(&"move_right")
+	Input.action_release(&"sprint")
+
+	# 2) Llevando el paquete por un asa.
+	package.global_position = Vector3(0, 0.6, 0.5)
+	package.reset_physics_interpolation()
+	player.global_position = Vector3(-1.6, 0, 0.5)
+	player.model.rotation.y = deg_to_rad(-90)
+	player.reset_physics_interpolation()
+	for i in 20: await get_tree().physics_frame
+	player.try_grab()
+	player.camera_rig.yaw = deg_to_rad(-90)
+	Input.action_press(&"move_right")
+	for i in 50: await get_tree().physics_frame
+	Input.action_release(&"move_right")
+	player.camera_rig.yaw = deg_to_rad(-30)
 	player.camera_rig.pitch = deg_to_rad(-14)
-	await _shot(out + "/01_hud.png", 70)
+	player.camera_rig.spring_arm.spring_length = 4.2
+	await _shot(out + "/02_cargando.png", 40)
 
-	# 2) Explosión.
+	# 3) Primer plano de frente.
 	player.release_package()
-	player.camera_rig.spring_arm.spring_length = 7.0
-	player.camera_rig.pitch = deg_to_rad(-10)
-	package.apply_damage(60.0)
-	for i in 5: await get_tree().physics_frame
-	await _shot(out + "/02_explosion.png", 3)
-
-	# 3) Pantalla de despido.
-	await get_tree().create_timer(2.4, true).timeout
-	await _shot(out + "/03_despedidos.png", 30)
-	get_tree().paused = false
+	player.global_position = Vector3(-30, 0, 20)
+	player.model.rotation.y = 0.0
+	player.reset_physics_interpolation()
+	player.camera_rig.yaw = PI
+	player.camera_rig.pitch = deg_to_rad(-5)
+	player.camera_rig.spring_arm.spring_length = 2.6
+	await _shot(out + "/03_primer_plano.png", 40)
 	get_tree().quit()
 
 

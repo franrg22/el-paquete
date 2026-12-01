@@ -30,6 +30,15 @@ El paquete (`scenes/package/package.tscn`) tiene la masa en el propio `RigidBody
 sujeción (rigidez, balanceo, cuándo se suelta) en el grupo "Sujeción" y lo frágil que es en
 "Integridad" (`damage_threshold`, `damage_per_speed`).
 
+## Modelos 3D
+`assets/models/*.glb` (lo que usa Godot) y `arte/blender/*.blend` (para editar en Blender).
+Se generan con `tools/blender/build_models.py` siguiendo las hojas de `referencias/modelos/`:
+```
+python tools/blender/build_models.py assets/models arte/blender
+```
+(o `blender --background --python tools/blender/build_models.py -- assets/models arte/blender`).
+`tools/render_models.tscn` + `tools/blender/contact_sheet.py` sacan las hojas de 4 vistas.
+
 ## Herramientas (`tools/`)
 - `generate_audio.py`: regenera los efectos de sonido sintetizados (`python3 tools/generate_audio.py`).
 - `generate_textures.py`: regenera la textura de cartón.

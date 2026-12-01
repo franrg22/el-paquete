@@ -106,6 +106,9 @@ class PlayerInput:
 @export var stride_walk: float = 1.45
 @export var stride_sprint: float = 2.1
 @export var hard_landing_speed: float = 9.0
+## Balanceo de brazos y piernas al correr (radianes).
+@export var arm_swing: float = 0.6
+@export var leg_swing: float = 0.65
 
 @export_group("Cámara")
 ## Si es true, este jugador usa su cámara y lee el input (en red: solo el local).
@@ -131,6 +134,9 @@ var _stamina_bar_opacity: float = 0.0
 var _desired_velocity: Vector3 = Vector3.ZERO
 
 var is_dead: bool = false
+var _walk_phase: float = 0.0
+## Dirección hombro → mano de cada brazo en reposo (pose en A del modelo).
+var _arm_rest_dir: Dictionary = {}
 var _screamed: bool = false
 
 ## Paquete que lleva ahora mismo (o null).
@@ -146,10 +152,10 @@ var _highlighted_package: Package = null
 @onready var jump_audio: AudioStreamPlayer3D = $Audio/Jump
 @onready var land_audio: AudioStreamPlayer3D = $Audio/Land
 @onready var land_heavy_audio: AudioStreamPlayer3D = $Audio/LandHeavy
-@onready var hand_left: Node3D = $Model/Visual/HandL
-@onready var hand_right: Node3D = $Model/Visual/HandR
-@onready var _hand_rest_left: Vector3 = hand_left.position
-@onready var _hand_rest_right: Vector3 = hand_right.position
+@onready var arm_left: Node3D = $Model/Visual/Repartidor/BrazoIzq
+@onready var arm_right: Node3D = $Model/Visual/Repartidor/BrazoDer
+@onready var leg_left: Node3D = $Model/Visual/Repartidor/PiernaIzq
+@onready var leg_right: Node3D = $Model/Visual/Repartidor/PiernaDer
 @onready var scream_audio: AudioStreamPlayer3D = $Audio/Scream
 
 
@@ -158,6 +164,9 @@ func _ready() -> void:
 	floor_snap_length = max_step_height + 0.05
 	camera_rig.set_active(is_local)
 	_update_stamina_bar(0.0)
+	var a: float = deg_to_rad(25.0)
+	_arm_rest_dir[arm_left] = Vector3(sin(a), -cos(a), 0.0)
+	_arm_rest_dir[arm_right] = Vector3(-sin(a), -cos(a), 0.0)
 	GameManager.register_player(self)
 
 
@@ -182,7 +191,7 @@ func _physics_process(delta: float) -> void:
 	_update_visuals(delta, input)
 	_update_footsteps(delta)
 	_update_stamina_bar(delta)
-	_update_hands(delta)
+	_update_limbs(delta)
 	_update_grab_highlight()
 	_check_falling()
 
@@ -573,9 +582,23 @@ func _update_visuals(delta: float, _input: PlayerInput) -> void:
 	visual.position.y = _step_visual_offset
 
 
-## Manos placeholder: en reposo a los lados; cargando, agarradas a la cara del paquete.
-func _update_hands(delta: float) -> void:
-	var t: float = 1.0 - exp(-20.0 * delta)
+## "Animación" por código (el modelo no tiene rig): balanceo de brazos y piernas al andar y,
+## cargando, los brazos apuntan a las asas del paquete.
+func _update_limbs(delta: float) -> void:
+	var t: float = 1.0 - exp(-14.0 * delta)
+	var speed: float = Vector3(velocity.x, 0.0, velocity.z).length()
+	var amount: float = clampf(speed / sprint_speed, 0.0, 1.0)
+	if is_on_floor():
+		_walk_phase = fmod(_walk_phase + speed * delta * PI / stride_walk, TAU)
+	var swing: float = sin(_walk_phase) * amount
+
+	# Piernas: alternas en el suelo; recogidas en el aire.
+	var leg_angle: float = swing * leg_swing if is_on_floor() else 0.0
+	var tuck: float = 0.0 if is_on_floor() else -0.35
+	_pose_limb(leg_left, Basis(Vector3.RIGHT, leg_angle + tuck), t)
+	_pose_limb(leg_right, Basis(Vector3.RIGHT, -leg_angle + tuck), t)
+
+	# Brazos: hacia las asas si carga; si no, balanceo contrario a las piernas.
 	if held_package and is_instance_valid(held_package):
 		var key: Variant = held_package.holders.find_key(self)
 		if key != null:
@@ -585,12 +608,26 @@ func _update_hands(delta: float) -> void:
 			var tangent: Vector3 = normal.cross(Vector3.UP).normalized()
 			if tangent.dot(model.global_basis.x) < 0.0:
 				tangent = -tangent
-			var outside: Vector3 = normal * 0.06
-			hand_right.global_position = hand_right.global_position.lerp(point + tangent * 0.32 + outside, t)
-			hand_left.global_position = hand_left.global_position.lerp(point - tangent * 0.32 + outside, t)
+			_aim_arm(arm_right, point + tangent * 0.28 + normal * 0.05, t)
+			_aim_arm(arm_left, point - tangent * 0.28 + normal * 0.05, t)
 			return
-	hand_left.position = hand_left.position.lerp(_hand_rest_left, t)
-	hand_right.position = hand_right.position.lerp(_hand_rest_right, t)
+	_pose_limb(arm_left, Basis(Vector3.RIGHT, -swing * arm_swing), t)
+	_pose_limb(arm_right, Basis(Vector3.RIGHT, swing * arm_swing), t)
+
+
+func _pose_limb(limb: Node3D, target: Basis, t: float) -> void:
+	limb.basis = limb.basis.orthonormalized().slerp(target, t)
+
+
+## Gira el brazo (pivote en el hombro) para que la mano apunte a [param target].
+func _aim_arm(arm: Node3D, target: Vector3, t: float) -> void:
+	var parent_basis: Basis = (arm.get_parent() as Node3D).global_basis.orthonormalized()
+	var to_target: Vector3 = parent_basis.inverse() * (target - arm.global_position)
+	if to_target.length_squared() < 0.0001:
+		return
+	var rest_dir: Vector3 = _arm_rest_dir[arm]
+	var aim := Basis(Quaternion(rest_dir.normalized(), to_target.normalized()))
+	_pose_limb(arm, aim, t)
 
 
 func _update_footsteps(delta: float) -> void:

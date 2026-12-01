@@ -1,209 +1,101 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/package/package.gd" id="1_pxpwg"]
-[ext_resource type="Material" path="res://assets/materials/package_cardboard.tres" id="2_4cpks"]
-[ext_resource type="Material" path="res://assets/materials/package_tape.tres" id="3_7ulkn"]
-[ext_resource type="Material" path="res://assets/materials/package_label.tres" id="4_602i0"]
-[ext_resource type="Material" path="res://assets/materials/player_uniform.tres" id="5_sighk"]
-[ext_resource type="Material" path="res://assets/materials/grab_highlight.tres" id="6_j2iqa"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/grab.wav" id="7_p6du6"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/throw.wav" id="8_s6qvf"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/package_hits.tres" id="9_0411d"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/package_hit_heavy.wav" id="10_ftnpi"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/package_crunch.wav" id="11_04yjb"]
+[ext_resource type="Script" path="res://scripts/package/package.gd" id="1_o70xo"]
+[ext_resource type="PackedScene" path="res://assets/models/paquete.glb" id="2_j8rrs"]
+[ext_resource type="Material" path="res://assets/materials/grab_highlight.tres" id="3_hxcso"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/grab.wav" id="4_pxpwg"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/throw.wav" id="5_4cpks"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/package_hits.tres" id="6_7ulkn"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/package_hit_heavy.wav" id="7_602i0"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/package_crunch.wav" id="8_sighk"]
 
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_3tp4t"]
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_j2iqa"]
 friction = 0.6
 bounce = 0.08
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_iljen"]
-size = Vector3(1.2, 1, 1)
+[sub_resource type="BoxShape3D" id="BoxShape3D_p6du6"]
+size = Vector3(1.2, 1.2, 1.2)
 
-[sub_resource type="BoxMesh" id="BoxMesh_6n0cb"]
-size = Vector3(1.2, 1, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_jwpri"]
-size = Vector3(1.21, 0.012, 0.22)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bv875"]
-size = Vector3(0.012, 0.45, 0.22)
-
-[sub_resource type="BoxMesh" id="BoxMesh_ly6c7"]
-size = Vector3(0.012, 0.45, 0.22)
-
-[sub_resource type="BoxMesh" id="BoxMesh_cptsj"]
-size = Vector3(0.46, 0.006, 0.3)
-
-[sub_resource type="BoxMesh" id="BoxMesh_rphfh"]
-size = Vector3(0.01, 0.2, 0.14)
-
-[sub_resource type="BoxMesh" id="BoxMesh_5nngb"]
-size = Vector3(0.01, 0.2, 0.14)
-
-[sub_resource type="TorusMesh" id="TorusMesh_f0nno"]
+[sub_resource type="TorusMesh" id="TorusMesh_s6qvf"]
 inner_radius = 0.13
 outer_radius = 0.18
 
-[sub_resource type="TorusMesh" id="TorusMesh_q8syl"]
+[sub_resource type="TorusMesh" id="TorusMesh_0411d"]
 inner_radius = 0.13
 outer_radius = 0.18
 
-[sub_resource type="TorusMesh" id="TorusMesh_8c328"]
+[sub_resource type="TorusMesh" id="TorusMesh_ftnpi"]
 inner_radius = 0.13
 outer_radius = 0.18
 
-[sub_resource type="TorusMesh" id="TorusMesh_m8eby"]
+[sub_resource type="TorusMesh" id="TorusMesh_04yjb"]
 inner_radius = 0.13
 outer_radius = 0.18
 
-[node name="Package" type="RigidBody3D" unique_id=578437229]
+[node name="Package" type="RigidBody3D" unique_id=1078908972]
 collision_layer = 8
 collision_mask = 15
 mass = 25.0
-physics_material_override = SubResource("PhysicsMaterial_3tp4t")
+physics_material_override = SubResource("PhysicsMaterial_j2iqa")
 continuous_cd = true
 angular_damp = 0.5
-script = ExtResource("1_pxpwg")
+script = ExtResource("1_o70xo")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1162939592]
-shape = SubResource("BoxShape3D_iljen")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=996728457]
+shape = SubResource("BoxShape3D_p6du6")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1836080672]
+[node name="Visual" type="Node3D" parent="." unique_id=489883363]
 
-[node name="Box" type="MeshInstance3D" parent="Visual" unique_id=7182636]
-material_override = ExtResource("2_4cpks")
-mesh = SubResource("BoxMesh_6n0cb")
+[node name="Paquete" type="Node3D" parent="Visual" unique_id=1371317274 instance=ExtResource("2_j8rrs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
 
-[node name="TapeTop" type="MeshInstance3D" parent="Visual" unique_id=1071282681]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-material_override = ExtResource("3_7ulkn")
-mesh = SubResource("BoxMesh_jwpri")
+[node name="GrabPoints" type="Node3D" parent="." unique_id=1519714883]
 
-[node name="TapeLeft" type="MeshInstance3D" parent="Visual" unique_id=1061371639]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.27, 0)
-material_override = ExtResource("3_7ulkn")
-mesh = SubResource("BoxMesh_bv875")
-
-[node name="TapeRight" type="MeshInstance3D" parent="Visual" unique_id=13436331]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.27, 0)
-material_override = ExtResource("3_7ulkn")
-mesh = SubResource("BoxMesh_ly6c7")
-
-[node name="ShippingLabel" type="MeshInstance3D" parent="Visual" unique_id=1141881064]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.504, 0.28)
-material_override = ExtResource("4_602i0")
-mesh = SubResource("BoxMesh_cptsj")
-
-[node name="ShippingText" type="Label3D" parent="Visual" unique_id=1556238151]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0.3, 0.509, 0.28)
-pixel_size = 0.004
-shaded = true
-double_sided = false
-modulate = Color(0.1, 0.1, 0.12, 1)
-text = "ENVÍOS RAYO S.L.
-Para: Sr. Gómez
-Último Refugio
-Fin del Mapa"
-font_size = 22
-outline_size = 0
-
-[node name="FragileFront" type="Label3D" parent="Visual" unique_id=780731947]
-transform = Transform3D(-0.9945219, -0.104528464, -8.742278e-08, -0.104528464, 0.9945219, 0, 8.694387e-08, 9.1381684e-09, -1, 0, 0.27, -0.503)
-pixel_size = 0.004
-shaded = true
-double_sided = false
-modulate = Color(0.78, 0.1, 0.08, 1)
-text = "FRÁGIL"
-font_size = 64
-outline_size = 0
-
-[node name="FragileBack" type="Label3D" parent="Visual" unique_id=567297498]
-transform = Transform3D(0.9961947, -0.08715574, 0, 0.08715574, 0.9961947, 0, 0, 0, 1, 0, 0.27, 0.503)
-pixel_size = 0.004
-shaded = true
-double_sided = false
-modulate = Color(0.78, 0.1, 0.08, 1)
-text = "FRÁGIL"
-font_size = 64
-outline_size = 0
-
-[node name="UpFront" type="Label3D" parent="Visual" unique_id=1231753146]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.3, -0.503)
-pixel_size = 0.004
-shaded = true
-double_sided = false
-modulate = Color(0.15, 0.12, 0.1, 1)
-text = "↑ ESTE LADO ARRIBA ↑"
-font_size = 26
-outline_size = 0
-
-[node name="UpBack" type="Label3D" parent="Visual" unique_id=905823524]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0.503)
-pixel_size = 0.004
-shaded = true
-double_sided = false
-modulate = Color(0.15, 0.12, 0.1, 1)
-text = "↑ ESTE LADO ARRIBA ↑"
-font_size = 26
-outline_size = 0
-
-[node name="StickerL" type="MeshInstance3D" parent="Visual" unique_id=1971372723]
-transform = Transform3D(1, 0, 0, 0, 0.90630776, -0.42261827, 0, 0.42261827, 0.90630776, -0.60400003, -0.18, 0)
-material_override = ExtResource("5_sighk")
-mesh = SubResource("BoxMesh_rphfh")
-
-[node name="StickerR" type="MeshInstance3D" parent="Visual" unique_id=613115263]
-transform = Transform3D(1, 0, 0, 0, 0.90630776, -0.42261827, 0, 0.42261827, 0.90630776, 0.60400003, -0.18, 0)
-material_override = ExtResource("5_sighk")
-mesh = SubResource("BoxMesh_5nngb")
-
-[node name="GrabPoints" type="Node3D" parent="." unique_id=1547849888]
-
-[node name="Left" type="Marker3D" parent="GrabPoints" unique_id=1236080736]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, 0)
+[node name="Left" type="Marker3D" parent="GrabPoints" unique_id=1578443641]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.24999997, 0)
 gizmo_extents = 0.2
 
-[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Left" unique_id=597891172]
+[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Left" unique_id=1980915197]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 visible = false
-material_override = ExtResource("6_j2iqa")
+material_override = ExtResource("3_hxcso")
 cast_shadow = 0
-mesh = SubResource("TorusMesh_f0nno")
+mesh = SubResource("TorusMesh_s6qvf")
 
-[node name="Right" type="Marker3D" parent="GrabPoints" unique_id=1879222242]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, 0)
+[node name="Right" type="Marker3D" parent="GrabPoints" unique_id=1017162420]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.24999997, 0)
 gizmo_extents = 0.2
 
-[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Right" unique_id=1539997094]
+[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Right" unique_id=233226264]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 visible = false
-material_override = ExtResource("6_j2iqa")
+material_override = ExtResource("3_hxcso")
 cast_shadow = 0
-mesh = SubResource("TorusMesh_q8syl")
+mesh = SubResource("TorusMesh_0411d")
 
-[node name="Front" type="Marker3D" parent="GrabPoints" unique_id=374187924]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
+[node name="Front" type="Marker3D" parent="GrabPoints" unique_id=106319435]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
 gizmo_extents = 0.2
 
-[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Front" unique_id=1790624247]
+[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Front" unique_id=637569487]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
 visible = false
-material_override = ExtResource("6_j2iqa")
+material_override = ExtResource("3_hxcso")
 cast_shadow = 0
-mesh = SubResource("TorusMesh_8c328")
+mesh = SubResource("TorusMesh_ftnpi")
 
-[node name="Back" type="Marker3D" parent="GrabPoints" unique_id=1347959709]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.5)
+[node name="Back" type="Marker3D" parent="GrabPoints" unique_id=1637477000]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.6)
 gizmo_extents = 0.2
 
-[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Back" unique_id=501923584]
+[node name="Highlight" type="MeshInstance3D" parent="GrabPoints/Back" unique_id=1728537035]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
 visible = false
-material_override = ExtResource("6_j2iqa")
+material_override = ExtResource("3_hxcso")
 cast_shadow = 0
-mesh = SubResource("TorusMesh_m8eby")
+mesh = SubResource("TorusMesh_04yjb")
 
-[node name="GrabPrompt" type="Label3D" parent="." unique_id=1914840596]
+[node name="GrabPrompt" type="Label3D" parent="." unique_id=54131295]
 visible = false
 billboard = 1
 no_depth_test = true
@@ -213,38 +105,38 @@ text = "Agarrar  [E / RB]"
 font_size = 40
 outline_size = 10
 
-[node name="Audio" type="Node3D" parent="." unique_id=2027375560]
+[node name="Audio" type="Node3D" parent="." unique_id=903973041]
 
-[node name="Grab" type="AudioStreamPlayer3D" parent="Audio" unique_id=623275054]
+[node name="Grab" type="AudioStreamPlayer3D" parent="Audio" unique_id=75739186]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
-stream = ExtResource("7_p6du6")
+stream = ExtResource("4_pxpwg")
 volume_db = -4.0
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="Throw" type="AudioStreamPlayer3D" parent="Audio" unique_id=1466477238]
+[node name="Throw" type="AudioStreamPlayer3D" parent="Audio" unique_id=93135477]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
-stream = ExtResource("8_s6qvf")
+stream = ExtResource("5_4cpks")
 volume_db = -6.0
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="Impact" type="AudioStreamPlayer3D" parent="Audio" unique_id=1454606008]
+[node name="Impact" type="AudioStreamPlayer3D" parent="Audio" unique_id=70062038]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
-stream = ExtResource("9_0411d")
+stream = ExtResource("6_7ulkn")
 volume_db = -2.0
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="ImpactHeavy" type="AudioStreamPlayer3D" parent="Audio" unique_id=1353337622]
+[node name="ImpactHeavy" type="AudioStreamPlayer3D" parent="Audio" unique_id=765874891]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
-stream = ExtResource("10_ftnpi")
+stream = ExtResource("7_602i0")
 unit_size = 6.0
 max_polyphony = 2
 
-[node name="Crunch" type="AudioStreamPlayer3D" parent="Audio" unique_id=1632200936]
+[node name="Crunch" type="AudioStreamPlayer3D" parent="Audio" unique_id=710300756]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
-stream = ExtResource("11_04yjb")
+stream = ExtResource("8_sighk")
 volume_db = -2.0
 unit_size = 6.0
 max_polyphony = 2
