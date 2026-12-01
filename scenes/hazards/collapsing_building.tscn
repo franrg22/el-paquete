@@ -1,0 +1,234 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/collapsing_building.gd" id="1_3425s"]
+[ext_resource type="PackedScene" path="res://assets/models/city/edificio_cae.glb" id="2_jjlhp"]
+[ext_resource type="Material" path="res://assets/materials/city/aviso_peligro.tres" id="3_3we7l"]
+[ext_resource type="Material" path="res://assets/materials/city/hormigon.tres" id="4_0i5vp"]
+[ext_resource type="PackedScene" path="res://assets/models/city/pila_escombros.glb" id="5_rktxn"]
+[ext_resource type="Material" path="res://assets/materials/city/aviso_rojo.tres" id="6_bhem4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/building_creak.wav" id="7_acmlw"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/building_crash.wav" id="8_bn3dn"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nqpgn"]
+size = Vector3(5, 21, 5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lpy78"]
+size = Vector3(5.3, 0.35, 0.05)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tr88o"]
+size = Vector3(5.3, 0.35, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_dld2n"]
+size = Vector3(5, 5, 5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tx84v"]
+size = Vector3(5, 5, 5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_s08s1"]
+size = Vector3(6, 0.04, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_juwxq"]
+size = Vector3(6, 0.04, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8f5fx"]
+size = Vector3(6, 0.04, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cxel7"]
+size = Vector3(6, 0.04, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_h4xr2"]
+size = Vector3(6, 0.04, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5jvg5"]
+size = Vector3(6, 0.04, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1lui7"]
+size = Vector3(6, 0.04, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ywfa1"]
+size = Vector3(6, 0.04, 0.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bue31"]
+size = Vector3(6.5, 4, 9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4hjm0"]
+size = Vector3(24, 4, 16)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_fqsqv"]
+emission_shape = 3
+emission_box_extents = Vector3(3.5, 0.5, 11)
+direction = Vector3(0, 1, 0)
+spread = 60.0
+initial_velocity_min = 0.8
+initial_velocity_max = 3.0
+gravity = Vector3(0, -0.8, 0)
+damping_min = 1.0
+damping_max = 2.0
+scale_min = 0.8
+scale_max = 2.0
+color = Color(0.62, 0.57, 0.5, 0.55)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vhn12"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="SphereMesh" id="SphereMesh_tv4sa"]
+material = SubResource("StandardMaterial3D_vhn12")
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_ixuvs"]
+properties/0/path = NodePath(".:net_time")
+properties/0/spawn = false
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:fallen")
+properties/1/spawn = false
+properties/1/replication_mode = 2
+
+[node name="CollapsingBuilding" type="Node3D" unique_id=2065264062]
+script = ExtResource("1_3425s")
+
+[node name="Pivot" type="AnimatableBody3D" parent="." unique_id=523879484]
+
+[node name="Collision" type="CollisionShape3D" parent="Pivot" unique_id=1955224032]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10.5, -2.5)
+shape = SubResource("BoxShape3D_nqpgn")
+
+[node name="Model" type="Node3D" parent="Pivot" unique_id=29232018 instance=ExtResource("2_jjlhp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.5)
+
+[node name="DangerSign" type="Label3D" parent="Pivot" unique_id=153389546]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, 0.08)
+pixel_size = 0.01
+modulate = Color(1, 0.82, 0.15, 1)
+outline_modulate = Color(0.45, 0.05, 0.02, 1)
+text = "⚠ PELIGRO
+DE DERRUMBE"
+font_size = 120
+outline_size = 22
+
+[node name="Tape0" type="MeshInstance3D" parent="Pivot" unique_id=1362949663]
+transform = Transform3D(0.99254614, -0.12186935, 0, 0.12186935, 0.99254614, 0, 0, 0, 1, 0, 4.2, 0.06)
+material_override = ExtResource("3_3we7l")
+mesh = SubResource("BoxMesh_lpy78")
+
+[node name="Tape1" type="MeshInstance3D" parent="Pivot" unique_id=1267480598]
+transform = Transform3D(0.9945219, 0.104528464, 0, -0.104528464, 0.9945219, 0, 0, 0, 1, 0, 10.4, 0.06)
+material_override = ExtResource("3_3we7l")
+mesh = SubResource("BoxMesh_tr88o")
+
+[node name="RubbleFill" type="StaticBody3D" parent="." unique_id=1691579139]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -2.5)
+
+[node name="Collision" type="CollisionShape3D" parent="RubbleFill" unique_id=91542433]
+shape = SubResource("BoxShape3D_dld2n")
+
+[node name="Fill" type="MeshInstance3D" parent="RubbleFill" unique_id=1821047198]
+material_override = ExtResource("4_0i5vp")
+mesh = SubResource("BoxMesh_tx84v")
+
+[node name="Pile" type="Node3D" parent="RubbleFill" unique_id=2063187883 instance=ExtResource("5_rktxn")]
+transform = Transform3D(1.1, 0, 0, 0, 0.35, 0, 0, 0, 1.4, 0, 2.4, 0)
+
+[node name="WarningMarks" type="Node3D" parent="." unique_id=1460895841]
+
+[node name="Stripe0" type="MeshInstance3D" parent="WarningMarks" unique_id=299979754]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.03, 14.5)
+material_override = ExtResource("6_bhem4")
+mesh = SubResource("BoxMesh_s08s1")
+
+[node name="Stripe1" type="MeshInstance3D" parent="WarningMarks" unique_id=1420794060]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.03, 15.4)
+material_override = ExtResource("3_3we7l")
+mesh = SubResource("BoxMesh_juwxq")
+
+[node name="Stripe2" type="MeshInstance3D" parent="WarningMarks" unique_id=315845456]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.03, 16.3)
+material_override = ExtResource("6_bhem4")
+mesh = SubResource("BoxMesh_8f5fx")
+
+[node name="Stripe3" type="MeshInstance3D" parent="WarningMarks" unique_id=862275401]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.03, 17.2)
+material_override = ExtResource("3_3we7l")
+mesh = SubResource("BoxMesh_cxel7")
+
+[node name="Stripe4" type="MeshInstance3D" parent="WarningMarks" unique_id=2097637827]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.03, 18.1)
+material_override = ExtResource("6_bhem4")
+mesh = SubResource("BoxMesh_h4xr2")
+
+[node name="Stripe5" type="MeshInstance3D" parent="WarningMarks" unique_id=615885860]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.03, 19)
+material_override = ExtResource("3_3we7l")
+mesh = SubResource("BoxMesh_5jvg5")
+
+[node name="Stripe6" type="MeshInstance3D" parent="WarningMarks" unique_id=1685528575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.03, 19.9)
+material_override = ExtResource("6_bhem4")
+mesh = SubResource("BoxMesh_1lui7")
+
+[node name="Stripe7" type="MeshInstance3D" parent="WarningMarks" unique_id=1191907893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.03, 20.8)
+material_override = ExtResource("3_3we7l")
+mesh = SubResource("BoxMesh_ywfa1")
+
+[node name="Warn" type="Label3D" parent="WarningMarks" unique_id=512029622]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 17)
+pixel_size = 0.006
+billboard = 1
+modulate = Color(1, 0.35, 0.2, 1)
+outline_modulate = Color(0.06, 0.05, 0.05, 1)
+text = "¡CUIDADO! ¡SE CAE!"
+font_size = 96
+outline_size = 19
+
+[node name="CrushZone" type="Area3D" parent="." unique_id=1083323860]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 17.5)
+collision_layer = 0
+collision_mask = 14
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="CrushZone" unique_id=913595657]
+shape = SubResource("BoxShape3D_bue31")
+
+[node name="Trigger" type="Area3D" parent="." unique_id=589265999]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 7, 33)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="Trigger" unique_id=271042073]
+shape = SubResource("BoxShape3D_4hjm0")
+
+[node name="Dust" type="GPUParticles3D" parent="." unique_id=2062860864]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.5, 11)
+cast_shadow = 0
+emitting = false
+amount = 60
+lifetime = 1.8
+one_shot = true
+explosiveness = 0.9
+visibility_aabb = AABB(-7.5, -2.5, -15, 15, 11, 30)
+process_material = SubResource("ParticleProcessMaterial_fqsqv")
+draw_pass_1 = SubResource("SphereMesh_tv4sa")
+
+[node name="Audio" type="Node3D" parent="." unique_id=947652406]
+
+[node name="Creak" type="AudioStreamPlayer3D" parent="Audio" unique_id=1269448268]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, -2.5)
+stream = ExtResource("7_acmlw")
+volume_db = 4.0
+unit_size = 40.0
+max_polyphony = 3
+
+[node name="Crash" type="AudioStreamPlayer3D" parent="Audio" unique_id=86939981]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 12)
+stream = ExtResource("8_bn3dn")
+volume_db = 6.0
+unit_size = 50.0
+max_polyphony = 3
+
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=2112004450]
+replication_interval = 0.5
+replication_config = SubResource("SceneReplicationConfig_ixuvs")

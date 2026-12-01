@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/runaway_car.gd" id="1_bdm4q"]
+[ext_resource type="PackedScene" path="res://assets/models/city/coche_berlina_roto.glb" id="2_6m1yq"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/car_horn.wav" id="3_ua8ir"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/car_engine.wav" id="4_s5bm2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/car_crash.wav" id="5_6ylxh"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lavym"]
+size = Vector3(1.9, 1.4, 4.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cehug"]
+size = Vector3(2.6, 1.8, 5.2)
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_avawt"]
+properties/0/path = NodePath(".:net_time")
+properties/0/spawn = false
+properties/0/replication_mode = 1
+
+[node name="RunawayCar" type="Node3D" unique_id=63600911]
+script = ExtResource("1_bdm4q")
+points = PackedVector3Array(0, 0, 0, 0, 0, -40)
+
+[node name="Car" type="AnimatableBody3D" parent="." unique_id=199540390]
+
+[node name="Collision" type="CollisionShape3D" parent="Car" unique_id=1587517759]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("BoxShape3D_lavym")
+
+[node name="Model" type="Node3D" parent="Car" unique_id=1055077592 instance=ExtResource("2_6m1yq")]
+
+[node name="HitArea" type="Area3D" parent="Car" unique_id=463082026]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+collision_layer = 0
+collision_mask = 10
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="Car/HitArea" unique_id=645308054]
+shape = SubResource("BoxShape3D_cehug")
+
+[node name="Lights" type="Node3D" parent="Car" unique_id=1858903806]
+
+[node name="Light0" type="SpotLight3D" parent="Car/Lights" unique_id=46880847]
+transform = Transform3D(-1, 1.21668995e-08, -8.657198e-08, 0, 0.99026805, 0.1391731, 8.742278e-08, 0.1391731, -0.99026805, -0.6, 0.75, 2.3)
+light_color = Color(1, 0.92, 0.7, 1)
+light_energy = 6.0
+spot_range = 18.0
+spot_angle = 28.0
+
+[node name="Light1" type="SpotLight3D" parent="Car/Lights" unique_id=835561611]
+transform = Transform3D(-1, 1.21668995e-08, -8.657198e-08, 0, 0.99026805, 0.1391731, 8.742278e-08, 0.1391731, -0.99026805, 0.6, 0.75, 2.3)
+light_color = Color(1, 0.92, 0.7, 1)
+light_energy = 6.0
+spot_range = 18.0
+spot_angle = 28.0
+
+[node name="Horn" type="AudioStreamPlayer3D" parent="Car" unique_id=1855829503]
+stream = ExtResource("3_ua8ir")
+volume_db = 2.0
+unit_size = 24.0
+max_polyphony = 3
+
+[node name="Engine" type="AudioStreamPlayer3D" parent="Car" unique_id=621827859]
+stream = ExtResource("4_s5bm2")
+volume_db = -2.0
+unit_size = 16.0
+max_polyphony = 3
+
+[node name="Crash" type="AudioStreamPlayer3D" parent="." unique_id=1345207810]
+stream = ExtResource("5_6ylxh")
+volume_db = 2.0
+unit_size = 20.0
+max_polyphony = 3
+
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=631229094]
+replication_interval = 0.25
+replication_config = SubResource("SceneReplicationConfig_avawt")

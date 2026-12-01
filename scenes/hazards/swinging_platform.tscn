@@ -1,0 +1,184 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/swinging_platform.gd" id="1_6n8i2"]
+[ext_resource type="Material" path="res://assets/materials/city/linea_amarilla.tres" id="2_vaukk"]
+[ext_resource type="Material" path="res://assets/materials/city/cadena.tres" id="3_cnxxj"]
+[ext_resource type="PackedScene" path="res://assets/models/city/plataforma.glb" id="4_rw1ml"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chain_creak.wav" id="5_csktn"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pa0s4"]
+size = Vector3(4, 0.3, 5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lpnpu"]
+size = Vector3(4, 0.6, 0.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_uqnoe"]
+size = Vector3(4, 0.08, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cfldl"]
+size = Vector3(0.06, 0.6, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qmomg"]
+size = Vector3(0.06, 0.6, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_72cma"]
+size = Vector3(0.06, 0.6, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tngql"]
+size = Vector3(0.06, 0.6, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_41s2m"]
+size = Vector3(0.06, 0.6, 0.06)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_m173d"]
+size = Vector3(4, 0.6, 0.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_p8p3o"]
+size = Vector3(4, 0.08, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jfhkl"]
+size = Vector3(0.06, 0.6, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yhqc2"]
+size = Vector3(0.06, 0.6, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_taebf"]
+size = Vector3(0.06, 0.6, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_h6x5c"]
+size = Vector3(0.06, 0.6, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pbp6f"]
+size = Vector3(0.06, 0.6, 0.06)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_bfl1m"]
+top_radius = 0.04
+bottom_radius = 0.04
+height = 1.0
+radial_segments = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_taj3i"]
+radius = 0.35
+height = 0.7
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_2fo08"]
+properties/0/path = NodePath(".:net_time")
+properties/0/spawn = false
+properties/0/replication_mode = 1
+
+[node name="SwingingPlatform" type="Node3D" unique_id=140058896]
+script = ExtResource("1_6n8i2")
+
+[node name="Platform" type="AnimatableBody3D" parent="." unique_id=729377587]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="Platform" unique_id=1391781587]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_pa0s4")
+
+[node name="RailA" type="CollisionShape3D" parent="Platform" unique_id=1416233509]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -2.43)
+shape = SubResource("BoxShape3D_lpnpu")
+
+[node name="RailMeshA" type="MeshInstance3D" parent="Platform" unique_id=1515886915]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -2.43)
+material_override = ExtResource("2_vaukk")
+mesh = SubResource("BoxMesh_uqnoe")
+
+[node name="PostA0" type="MeshInstance3D" parent="Platform" unique_id=715076162]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0.3, -2.43)
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("BoxMesh_cfldl")
+
+[node name="PostA1" type="MeshInstance3D" parent="Platform" unique_id=1102323637]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.3, -2.43)
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("BoxMesh_qmomg")
+
+[node name="PostA2" type="MeshInstance3D" parent="Platform" unique_id=1627026249]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -2.43)
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("BoxMesh_72cma")
+
+[node name="PostA3" type="MeshInstance3D" parent="Platform" unique_id=977633037]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.3, -2.43)
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("BoxMesh_tngql")
+
+[node name="PostA4" type="MeshInstance3D" parent="Platform" unique_id=1118420153]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0.3, -2.43)
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("BoxMesh_41s2m")
+
+[node name="RailB" type="CollisionShape3D" parent="Platform" unique_id=1077547556]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 2.43)
+shape = SubResource("BoxShape3D_m173d")
+
+[node name="RailMeshB" type="MeshInstance3D" parent="Platform" unique_id=436382477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 2.43)
+material_override = ExtResource("2_vaukk")
+mesh = SubResource("BoxMesh_p8p3o")
+
+[node name="PostB0" type="MeshInstance3D" parent="Platform" unique_id=1460809412]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0.3, 2.43)
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("BoxMesh_jfhkl")
+
+[node name="PostB1" type="MeshInstance3D" parent="Platform" unique_id=2016872209]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.3, 2.43)
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("BoxMesh_yhqc2")
+
+[node name="PostB2" type="MeshInstance3D" parent="Platform" unique_id=1010794243]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 2.43)
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("BoxMesh_taebf")
+
+[node name="PostB3" type="MeshInstance3D" parent="Platform" unique_id=1846716681]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.3, 2.43)
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("BoxMesh_h6x5c")
+
+[node name="PostB4" type="MeshInstance3D" parent="Platform" unique_id=899440407]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0.3, 2.43)
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("BoxMesh_pbp6f")
+
+[node name="Model" type="Node3D" parent="Platform" unique_id=371919728 instance=ExtResource("4_rw1ml")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.25, 0, 0, 0)
+
+[node name="Creak" type="AudioStreamPlayer3D" parent="Platform" unique_id=1328770124]
+stream = ExtResource("5_csktn")
+volume_db = -4.0
+unit_size = 14.0
+max_polyphony = 3
+
+[node name="Chains" type="Node3D" parent="." unique_id=1141393286]
+
+[node name="Chain00" type="MeshInstance3D" parent="Chains" unique_id=180701434]
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("CylinderMesh_bfl1m")
+metadata/corner = Vector3(-1.8, 0.3, -2.3)
+
+[node name="Chain01" type="MeshInstance3D" parent="Chains" unique_id=196716483]
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("CylinderMesh_bfl1m")
+metadata/corner = Vector3(-1.8, 0.3, 2.3)
+
+[node name="Chain10" type="MeshInstance3D" parent="Chains" unique_id=949660959]
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("CylinderMesh_bfl1m")
+metadata/corner = Vector3(1.8, 0.3, -2.3)
+
+[node name="Chain11" type="MeshInstance3D" parent="Chains" unique_id=1400153132]
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("CylinderMesh_bfl1m")
+metadata/corner = Vector3(1.8, 0.3, 2.3)
+
+[node name="Hook" type="MeshInstance3D" parent="." unique_id=765383205]
+material_override = ExtResource("3_cnxxj")
+mesh = SubResource("SphereMesh_taj3i")
+
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=1086818648]
+replication_interval = 0.25
+replication_config = SubResource("SceneReplicationConfig_2fo08")

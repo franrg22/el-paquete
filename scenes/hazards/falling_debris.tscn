@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/falling_debris.gd" id="1_ndgdy"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/debris_impact.wav" id="2_jdas7"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/debris_whistle.wav" id="3_pyg3s"]
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_xkdth"]
+properties/0/path = NodePath(".:net_time")
+properties/0/spawn = false
+properties/0/replication_mode = 1
+
+[node name="FallingDebris" type="Node3D" unique_id=293397782]
+script = ExtResource("1_ndgdy")
+
+[node name="Audio" type="Node3D" parent="." unique_id=1002038056]
+
+[node name="Impact" type="AudioStreamPlayer3D" parent="Audio" unique_id=778296903]
+stream = ExtResource("2_jdas7")
+volume_db = 2.0
+unit_size = 18.0
+max_polyphony = 3
+
+[node name="Whistle" type="AudioStreamPlayer3D" parent="Audio" unique_id=987253363]
+stream = ExtResource("3_pyg3s")
+volume_db = -4.0
+unit_size = 14.0
+max_polyphony = 3
+
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=364877229]
+replication_interval = 0.5
+replication_config = SubResource("SceneReplicationConfig_xkdth")

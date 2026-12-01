@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Baja con animación, cambia de color (verde → amarillo → rojo) y tiembla con cada golpe.
 ## v4: arriba a la izquierda, los jugadores conectados (con su color) y, si eres host, tu IP.
 ## v5: selector de gritos (mientras se mantiene "shout") y aviso si faltan portadores.
+## v6: cronómetro del tramo (arriba a la derecha) y cartel con el título al empezar.
 
 @export var color_ok: Color = Color(0.35, 0.8, 0.35)
 @export var color_warning: Color = Color(1.0, 0.75, 0.15)
@@ -24,6 +25,13 @@ var _pulse: float = 0.0
 @onready var connecting: Label = %Connecting
 @onready var shout_wheel: Control = %ShoutWheel
 @onready var carry_hint: Label = %CarryHint
+@onready var timer_label: Label = %TimerLabel
+@onready var title_banner: Control = %TitleBanner
+@onready var title_label: Label = %TitleLabel
+@onready var subtitle_label: Label = %SubtitleLabel
+
+var _banner_time: float = 0.0
+var _banner_shown_for: Node = null
 
 var _net_timer: float = 0.0
 
@@ -72,6 +80,7 @@ func _process(delta: float) -> void:
 
 	_update_shout_wheel()
 	_update_carry_hint()
+	_update_timer_and_banner(delta)
 	_net_timer -= delta
 	if _net_timer <= 0.0:
 		_net_timer = 0.5
@@ -130,3 +139,24 @@ func _update_carry_hint() -> void:
 	carry_hint.visible = show_hint
 	if show_hint:
 		carry_hint.text = "¡Pesa demasiado! Hacen falta %d (sois %d) · se arrastra y se estropea" % [package.required_carriers, package.carrier_count]
+
+
+func _update_timer_and_banner(delta: float) -> void:
+	var level: Node = GameManager.level
+	var has_level: bool = is_instance_valid(level) and &"elapsed" in level
+	timer_label.visible = has_level
+	if not has_level:
+		title_banner.visible = false
+		return
+	var t: float = level.get(&"elapsed")
+	timer_label.text = "⏱ %d:%02d" % [floori(t / 60.0), int(t) % 60]
+	# Cartel del título: al empezar (y tras cada reinicio, cuando el reloj vuelve a cero).
+	if _banner_shown_for != level or t < 0.2:
+		_banner_shown_for = level
+		_banner_time = 0.0
+		title_label.text = str(level.get(&"level_title")).to_upper()
+		subtitle_label.text = str(level.get(&"level_subtitle"))
+	_banner_time += delta
+	var alpha: float = clampf(minf(_banner_time / 0.5, (5.0 - _banner_time) / 0.8), 0.0, 1.0)
+	title_banner.visible = alpha > 0.01
+	title_banner.modulate.a = alpha

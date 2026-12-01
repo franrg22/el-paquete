@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/prototype_grid.gdshader" id="1_te34v"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_te34v")
+shader_parameter/base_color = Color(0.36, 0.38, 0.42, 1)
+shader_parameter/line_color = Color(0.27, 0.29, 0.32, 1)
+shader_parameter/grid_size = 2.0
+shader_parameter/line_width = null
+shader_parameter/sub_grid_strength = 0.3
+shader_parameter/checker_strength = 0.05
+shader_parameter/roughness_value = null

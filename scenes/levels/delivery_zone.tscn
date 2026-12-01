@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/delivery_zone.gd" id="1_0wohj"]
+[ext_resource type="Material" path="res://assets/materials/city/zona_entrega.tres" id="2_yd3j8"]
+[ext_resource type="Material" path="res://assets/materials/city/linea_amarilla.tres" id="3_dra37"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fhx13"]
+size = Vector3(7, 3, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yfv4l"]
+size = Vector3(7, 0.04, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_s3s1b"]
+size = Vector3(0.25, 0.05, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_n8gtc"]
+size = Vector3(0.25, 0.05, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2v45a"]
+size = Vector3(0.25, 0.05, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_28eu4"]
+size = Vector3(0.25, 0.05, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jnncc"]
+size = Vector3(0.25, 0.05, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mo3cv"]
+size = Vector3(0.25, 0.05, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_h685y"]
+size = Vector3(0.8, 0.8, 0.8)
+
+[node name="DeliveryZone" type="Area3D" unique_id=541077701]
+collision_layer = 0
+collision_mask = 8
+monitorable = false
+script = ExtResource("1_0wohj")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1717683624]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("BoxShape3D_fhx13")
+
+[node name="Floor" type="MeshInstance3D" parent="." unique_id=207068404]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+material_override = ExtResource("2_yd3j8")
+mesh = SubResource("BoxMesh_yfv4l")
+
+[node name="Stripe0" type="MeshInstance3D" parent="." unique_id=1008181531]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.04, 0)
+material_override = ExtResource("3_dra37")
+mesh = SubResource("BoxMesh_s3s1b")
+
+[node name="Stripe1" type="MeshInstance3D" parent="." unique_id=994580607]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.92, 0.04, 0)
+material_override = ExtResource("3_dra37")
+mesh = SubResource("BoxMesh_n8gtc")
+
+[node name="Stripe2" type="MeshInstance3D" parent="." unique_id=1842703959]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.64, 0.04, 0)
+material_override = ExtResource("3_dra37")
+mesh = SubResource("BoxMesh_2v45a")
+
+[node name="Stripe3" type="MeshInstance3D" parent="." unique_id=1440068477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.64, 0.04, 0)
+material_override = ExtResource("3_dra37")
+mesh = SubResource("BoxMesh_28eu4")
+
+[node name="Stripe4" type="MeshInstance3D" parent="." unique_id=1953425704]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.92, 0.04, 0)
+material_override = ExtResource("3_dra37")
+mesh = SubResource("BoxMesh_jnncc")
+
+[node name="Stripe5" type="MeshInstance3D" parent="." unique_id=1933721546]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.04, 0)
+material_override = ExtResource("3_dra37")
+mesh = SubResource("BoxMesh_mo3cv")
+
+[node name="Beacon" type="Node3D" parent="." unique_id=1461156846]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+
+[node name="Icon" type="MeshInstance3D" parent="Beacon" unique_id=268826181]
+transform = Transform3D(0.81915206, -0.57357645, 0, 0.46984634, 0.6710101, -0.57357645, 0.32898995, 0.46984634, 0.81915206, 0, 0, 0)
+material_override = ExtResource("2_yd3j8")
+mesh = SubResource("BoxMesh_h685y")
+
+[node name="Glow" type="OmniLight3D" parent="." unique_id=1613471146]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+light_color = Color(1, 0.8, 0.3, 1)
+light_energy = 3.0
+omni_range = 8.0
+
+[node name="Label" type="Label3D" parent="." unique_id=1698427089]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+pixel_size = 0.006
+billboard = 2
+modulate = Color(1, 0.85, 0.3, 1)
+outline_modulate = Color(0.06, 0.05, 0.05, 1)
+text = "ENTREGA AQUÍ"
+font_size = 72
+outline_size = 14

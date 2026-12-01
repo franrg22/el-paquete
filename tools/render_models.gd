@@ -1,7 +1,7 @@
 extends Node
 ## Renderiza cada modelo de assets/models/*.glb desde 5 ángulos (frente, espalda, izquierda,
 ## derecha y 3/4) para revisarlos. Guarda <salida>/<modelo>_<vista>.png.
-## Uso: godot res://tools/render_models.tscn -- <carpeta_salida> [modelo1,modelo2]
+## Uso: godot res://tools/render_models.tscn -- <carpeta_salida> [modelo1,modelo2] [--dir=res://assets/models/city]
 
 const VIEWS: Array = [
 	["frente", Vector3(0, 0, 1)], ["espalda", Vector3(0, 0, -1)],
@@ -17,7 +17,14 @@ func _ready() -> void:
 func _run() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "user://"
-	var only: PackedStringArray = args[1].split(",") if args.size() > 1 else PackedStringArray()
+	var only: PackedStringArray = args[1].split(",") if args.size() > 1 and not args[1].begins_with("--") else PackedStringArray()
+	var folder: String = "res://assets/models"
+	var views_only := PackedStringArray()
+	for arg: String in args:
+		if arg.begins_with("--dir="):
+			folder = arg.trim_prefix("--dir=")
+		elif arg.begins_with("--views="):
+			views_only = arg.trim_prefix("--views=").split(",")
 	get_tree().root.size = Vector2i(720, 900)
 
 	var env := Environment.new()
@@ -42,7 +49,7 @@ func _run() -> void:
 	add_child(fill)
 	var floor_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(6, 6)
+	plane.size = Vector2(60, 60)
 	floor_mesh.mesh = plane
 	var floor_mat := StandardMaterial3D.new()
 	floor_mat.albedo_color = Color(0.22, 0.22, 0.26)
@@ -52,25 +59,27 @@ func _run() -> void:
 	add_child(cam)
 	cam.current = true
 
-	for file in DirAccess.get_files_at("res://assets/models"):
+	for file in DirAccess.get_files_at(folder):
 		if not file.ends_with(".glb"):
 			continue
 		var model_name: String = file.get_basename()
 		if not only.is_empty() and not only.has(model_name):
 			continue
-		var model: Node3D = (load("res://assets/models/" + file) as PackedScene).instantiate()
+		var model: Node3D = (load(folder.path_join(file)) as PackedScene).instantiate()
 		add_child(model)
 		var box: AABB = _bounds(model)
 		var center: Vector3 = box.get_center()
 		var aspect: float = 720.0 / 900.0
 		var size: float = maxf(box.size.y, maxf(box.size.x, box.size.z) / aspect) * 1.12
 		for view: Array in VIEWS:
+			if not views_only.is_empty() and not views_only.has(view[0]):
+				continue
 			var dir: Vector3 = (view[1] as Vector3).normalized()
 			var ortho: bool = view[0] != "tres_cuartos"
 			cam.projection = Camera3D.PROJECTION_ORTHOGONAL if ortho else Camera3D.PROJECTION_PERSPECTIVE
 			cam.size = size
 			cam.fov = 35.0
-			var dist: float = 6.0 if ortho else size / (2.0 * tan(deg_to_rad(17.5))) * 1.05
+			var dist: float = maxf(6.0, size * 2.0) if ortho else size / (2.0 * tan(deg_to_rad(17.5))) * 1.05
 			cam.global_position = center + dir * dist
 			cam.look_at(center, Vector3.UP)
 			for i in 4:

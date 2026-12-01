@@ -4,11 +4,12 @@
 
 Juego 3D cooperativo (1-4 jugadores) en Godot 4.7 + Jolt. Ver [ROADMAP.md](ROADMAP.md).
 
-**Estado:** v5 terminada: cargar el paquete entre varios (o solo, con la carretilla).
+**Estado:** v6 terminada: primer nivel real, **La Ciudad · Tramo 1** (llevar el paquete de la estación al Punto de Relevo).
 
 ## Abrir
 1. Godot 4.7 → *Importar* → elige `project.godot`.
-2. **F5** para jugar: arranca en el menú (Jugar solo / Crear partida / Unirse).
+2. **F5** para jugar: arranca en el menú (Jugar solo / Crear partida / Unirse). Se juega en La
+   Ciudad; el botón pequeño "Nivel de pruebas" abre el campo de pruebas de antes.
 
 ## Jugar con amigos
 - Uno pulsa **Crear partida**; arriba a la izquierda verá su IP.
@@ -57,3 +58,8 @@ python tools/blender/build_models.py assets/models arte/blender
   (también se pueden abrir en el editor y lanzar con F6). El de red necesita dos procesos:
   `-- --role=host` y `-- --role=client` (ver cabecera de `test_network.gd`).
 - `screenshots.tscn`: saca capturas del nivel de pruebas.
+- `build_city.gd`: genera La Ciudad (`scenes/levels/city_01.tscn`), los peligros de `scenes/hazards/`,
+  la zona de entrega y la pantalla de tramo completado (`godot --headless -s tools/build_city.gd`).
+  Igual que `build_scenes.gd`, sobrescribe esas escenas. Los modelos de la ciudad salen de
+  `tools/blender/build_city.py` (`python tools/blender/build_city.py assets/models/city arte/blender/city`).
+- `city_shots.tscn`: capturas de La Ciudad (vistas fijas y con la cámara del jugador).

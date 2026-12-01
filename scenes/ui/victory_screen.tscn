@@ -1,0 +1,178 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/victory_screen.gd" id="1_lcvyk"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/fanfare.wav" id="2_mtfol"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1x1dp"]
+content_margin_left = 34.0
+content_margin_top = 34.0
+content_margin_right = 34.0
+content_margin_bottom = 34.0
+bg_color = Color(0.96, 0.93, 0.85, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.45, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ndp4s"]
+bg_color = Color(0.13, 0.17, 0.32, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3c584"]
+bg_color = Color(0.08, 0.1, 0.2, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rrlij"]
+bg_color = Color(0.2, 0.26, 0.46, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5vjvs"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.78, 0.14, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="VictoryScreen" type="CanvasLayer" unique_id=1750857359]
+layer = 10
+script = ExtResource("1_lcvyk")
+
+[node name="Overlay" type="ColorRect" parent="." unique_id=1103631341]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.05, 0.03, 0.65)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=313721946]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Card" type="PanelContainer" parent="Center" unique_id=951967624]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_1x1dp")
+
+[node name="VBox" type="VBoxContainer" parent="Center/Card" unique_id=1012844243]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="Label" parent="Center/Card/VBox" unique_id=1765654221]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.35, 0.3, 0.25, 1)
+text = "ENVÍOS RAYO S.L. · Albarán de entrega"
+horizontal_alignment = 1
+
+[node name="Title" type="Label" parent="Center/Card/VBox" unique_id=1870958888]
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+theme_override_colors/font_color = Color(0.16, 0.5, 0.25, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.2, 0.1, 1)
+theme_override_constants/outline_size = 8
+text = "¡TRAMO COMPLETADO!"
+horizontal_alignment = 1
+
+[node name="LevelName" type="Label" parent="Center/Card/VBox" unique_id=522815438]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.2, 0.18, 0.16, 1)
+text = "La Ciudad · Tramo 1"
+horizontal_alignment = 1
+
+[node name="Stats" type="GridContainer" parent="Center/Card/VBox" unique_id=952163169]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 30
+columns = 2
+
+[node name="TimeCaption" type="Label" parent="Center/Card/VBox/Stats" unique_id=344880254]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.35, 0.3, 0.25, 1)
+text = "Tiempo"
+
+[node name="TimeValue" type="Label" parent="Center/Card/VBox/Stats" unique_id=312131419]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.1, 0.1, 0.1, 1)
+text = "0:00"
+
+[node name="IntegrityCaption" type="Label" parent="Center/Card/VBox/Stats" unique_id=964445208]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.35, 0.3, 0.25, 1)
+text = "Estado del paquete"
+
+[node name="IntegrityValue" type="Label" parent="Center/Card/VBox/Stats" unique_id=2045728478]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.1, 0.1, 0.1, 1)
+text = "100 %"
+
+[node name="Verdict" type="Label" parent="Center/Card/VBox" unique_id=38966823]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.3, 0.27, 0.24, 1)
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Stamp" type="Label" parent="Center/Card/VBox" unique_id=205507709]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+theme_override_colors/font_color = Color(0.75, 0.12, 0.08, 1)
+theme_override_colors/font_outline_color = Color(0.4, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 6
+text = "✔ ENTREGADO"
+horizontal_alignment = 1
+
+[node name="RestartButton" type="Button" parent="Center/Card/VBox" unique_id=211133666]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_ndp4s")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_3c584")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rrlij")
+theme_override_styles/focus = SubResource("StyleBoxFlat_5vjvs")
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_colors/font_hover_color = Color(1, 0.92, 0.5, 1)
+theme_override_font_sizes/font_size = 22
+text = "Repetir tramo   [Espacio / A]"
+
+[node name="ExitButton" type="Button" parent="Center/Card/VBox" unique_id=1882276791]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.3, 0.25, 1)
+theme_override_font_sizes/font_size = 17
+text = "Salir al menú"
+flat = true
+
+[node name="Fanfare" type="AudioStreamPlayer" parent="." unique_id=994508305]
+stream = ExtResource("2_mtfol")

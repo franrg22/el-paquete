@@ -805,6 +805,36 @@ func _build_hud() -> void:
 	hint.unique_name_in_owner = true
 	hint.visible = false
 
+	# v6: cronómetro del tramo (arriba a la derecha).
+	var timer := _ui_label(scene_root, "TimerLabel", "⏱ 0:00", 26, Color(1, 0.95, 0.85), 8)
+	timer.anchor_left = 1.0
+	timer.anchor_right = 1.0
+	timer.offset_left = -200
+	timer.offset_right = -24
+	timer.offset_top = 20
+	timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	timer.unique_name_in_owner = true
+
+	# v6: cartel con el título del tramo al empezar.
+	var banner := VBoxContainer.new()
+	banner.anchor_left = 0.5
+	banner.anchor_right = 0.5
+	banner.anchor_top = 0.28
+	banner.anchor_bottom = 0.28
+	banner.offset_left = -500
+	banner.offset_right = 500
+	banner.alignment = BoxContainer.ALIGNMENT_CENTER
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.unique_name_in_owner = true
+	banner.visible = false
+	_add(scene_root, banner, "TitleBanner")
+	var banner_title := _ui_label(banner, "TitleLabel", "LA CIUDAD", 64, Color(1.0, 0.85, 0.3), 14)
+	banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_title.unique_name_in_owner = true
+	var banner_sub := _ui_label(banner, "SubtitleLabel", "Tramo 1", 26, Color(1, 0.95, 0.88), 8)
+	banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_sub.unique_name_in_owner = true
+
 	# v5: selector de gritos (mantén Q / Y y elige con la dirección).
 	var wheel := Control.new()
 	wheel.set_anchors_preset(Control.PRESET_CENTER)
@@ -983,6 +1013,10 @@ func _build_main_menu() -> void:
 	ip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var join := _menu_button(join_row, "JoinButton", "Unirse")
 	join.custom_minimum_size = Vector2(140, 48)
+	var test_level := _menu_button(vbox, "TestLevelButton", "Nivel de pruebas (solo)")
+	test_level.flat = true
+	test_level.custom_minimum_size = Vector2(0, 34)
+	test_level.add_theme_font_size_override(&"font_size", 16)
 	_menu_button(vbox, "QuitButton", "Salir")
 	var status := _ui_label(vbox, "Status", "", 17, Color(1.0, 0.6, 0.45))
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1268,6 +1302,7 @@ func _build_test_level() -> void:
 	spawner.spawn_path = NodePath("../Players")
 	spawner.spawn_limit = 4
 	_add(scene_root, spawner, "PlayerSpawner")
+	_synchronizer(scene_root, [[".:net_elapsed", ALWAYS]], 0.5)
 
 	_save(scene_root, LEVEL_SCENE)
 

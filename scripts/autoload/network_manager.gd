@@ -14,12 +14,16 @@ enum Mode { SOLO, HOST, JOIN }
 
 const DEFAULT_PORT: int = 7777
 const MAX_PLAYERS: int = 4
-const LEVEL_SCENE: String = "res://scenes/levels/test_level.tscn"
+## Primer nivel real (v6). La zona de pruebas se puede elegir desde el menú.
+const LEVEL_SCENE: String = "res://scenes/levels/city_01.tscn"
+const TEST_LEVEL_SCENE: String = "res://scenes/levels/test_level.tscn"
 const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 
 var mode: Mode = Mode.SOLO
 var local_player_name: String = "Repartidor"
 var port: int = DEFAULT_PORT
+## Nivel que se carga al jugar (lo comparten host y clientes: el mismo para todos).
+var level_scene: String = LEVEL_SCENE
 ## (Host) peer_id -> {"name": String, "color": int}
 var players_info: Dictionary = {}
 ## Mensaje para el menú al volver (p. ej. "El host ha cerrado la partida").
@@ -112,7 +116,7 @@ func _register_host(player_name: String) -> void:
 
 func _go_to_level() -> void:
 	get_tree().paused = false
-	get_tree().change_scene_to_file.call_deferred(LEVEL_SCENE)
+	get_tree().change_scene_to_file.call_deferred(level_scene)
 
 
 func _close_peer() -> void:

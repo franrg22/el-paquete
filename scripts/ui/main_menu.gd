@@ -11,6 +11,7 @@ extends Control
 @onready var host_button: Button = %HostButton
 @onready var join_button: Button = %JoinButton
 @onready var quit_button: Button = %QuitButton
+@onready var test_button: Button = %TestLevelButton
 
 
 func _ready() -> void:
@@ -24,6 +25,10 @@ func _ready() -> void:
 	join_button.pressed.connect(_on_join)
 	ip_edit.text_submitted.connect(func(_t: String) -> void: _on_join())
 	quit_button.pressed.connect(func() -> void: get_tree().quit())
+	test_button.pressed.connect(func() -> void:
+		NetworkManager.level_scene = NetworkManager.TEST_LEVEL_SCENE
+		_on_solo())
+	NetworkManager.level_scene = NetworkManager.LEVEL_SCENE
 	solo_button.grab_focus.call_deferred()
 	_handle_command_line.call_deferred()
 
@@ -65,6 +70,8 @@ func _handle_command_line() -> void:
 			action = "join"
 		elif arg in ["--host", "--solo"]:
 			action = arg.trim_prefix("--")
+		elif arg == "--test-level":
+			NetworkManager.level_scene = NetworkManager.TEST_LEVEL_SCENE
 	match action:
 		"solo":
 			_on_solo()

@@ -26,6 +26,14 @@ extends Node3D
 @export_range(0.0, 89.0) var max_pitch_degrees: float = 40.0
 @export var capture_mouse_on_start: bool = true
 
+@export_group("Temblores")
+## Desplazamiento máximo de la cámara con un temblor a tope (m).
+@export var shake_offset: float = 0.35
+## Giro máximo (grados) con un temblor a tope.
+@export var shake_roll: float = 3.0
+## Cuánto trauma se pierde por segundo.
+@export var shake_decay: float = 1.4
+
 @export_group("Campo de visión")
 @export var base_fov: float = 70.0
 @export var sprint_fov_boost: float = 7.0
@@ -36,6 +44,9 @@ var yaw: float = 0.0
 ## Giro vertical de la cámara.
 var pitch: float = deg_to_rad(-15.0)
 var active: bool = true
+## 0-1: cuánto tiembla ahora (se suma con add_trauma y se va solo).
+var trauma: float = 0.0
+var _shake_time: float = 0.0
 var _capture_click_msec: int = -1000
 
 @onready var spring_arm: SpringArm3D = $SpringArm3D
@@ -56,6 +67,11 @@ func _ready() -> void:
 		yaw = target.global_rotation.y
 		global_position = target.global_position + Vector3.UP * follow_height
 	_apply_rotation()
+
+
+## Temblor de cámara (v6): suma [param amount] (0-1).
+func add_trauma(amount: float) -> void:
+	trauma = clampf(trauma + amount, 0.0, 1.0)
 
 
 func set_active(value: bool) -> void:
@@ -121,6 +137,16 @@ func _process(delta: float) -> void:
 	var sprinting: bool = target is Player and (target as Player).is_sprinting
 	var fov_goal: float = base_fov + (sprint_fov_boost if sprinting else 0.0)
 	camera.fov = lerpf(camera.fov, fov_goal, 1.0 - exp(-fov_smoothing * delta))
+	_update_shake(delta)
+
+
+func _update_shake(delta: float) -> void:
+	trauma = maxf(trauma - shake_decay * delta, 0.0)
+	_shake_time += delta * 30.0
+	var amount: float = trauma * trauma
+	camera.h_offset = sin(_shake_time * 1.1) * cos(_shake_time * 0.37) * shake_offset * amount
+	camera.v_offset = sin(_shake_time * 0.9 + 1.7) * shake_offset * amount
+	camera.rotation.z = deg_to_rad(sin(_shake_time * 0.73 + 0.4) * shake_roll * amount)
 
 
 ## true justo después de un clic que solo servía para recapturar el ratón.

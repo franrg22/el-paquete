@@ -38,10 +38,10 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[node name="HUD" type="CanvasLayer" unique_id=1135782869]
+[node name="HUD" type="CanvasLayer" unique_id=1346935725]
 script = ExtResource("1_0mwgc")
 
-[node name="PackagePanel" type="PanelContainer" parent="." unique_id=1138688766]
+[node name="PackagePanel" type="PanelContainer" parent="." unique_id=456303702]
 unique_name_in_owner = true
 anchors_preset = 5
 anchor_left = 0.5
@@ -52,14 +52,14 @@ offset_right = 210.0
 offset_bottom = 86.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_hqnrr")
 
-[node name="VBox" type="VBoxContainer" parent="PackagePanel" unique_id=2022685583]
+[node name="VBox" type="VBoxContainer" parent="PackagePanel" unique_id=825065419]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Row" type="HBoxContainer" parent="PackagePanel/VBox" unique_id=1591941837]
+[node name="Row" type="HBoxContainer" parent="PackagePanel/VBox" unique_id=516014182]
 layout_mode = 2
 
-[node name="Name" type="Label" parent="PackagePanel/VBox/Row" unique_id=1936663430]
+[node name="Name" type="Label" parent="PackagePanel/VBox/Row" unique_id=102109092]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 18
@@ -68,7 +68,7 @@ theme_override_colors/font_outline_color = Color(0.06, 0.06, 0.08, 1)
 theme_override_constants/outline_size = 4
 text = "📦  PAQUETE · FRÁGIL"
 
-[node name="IntegrityValue" type="Label" parent="PackagePanel/VBox/Row" unique_id=1262740171]
+[node name="IntegrityValue" type="Label" parent="PackagePanel/VBox/Row" unique_id=428292860]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
@@ -77,7 +77,7 @@ theme_override_colors/font_outline_color = Color(0.06, 0.06, 0.08, 1)
 theme_override_constants/outline_size = 4
 text = "100 %"
 
-[node name="IntegrityBar" type="ProgressBar" parent="PackagePanel/VBox" unique_id=1543118461]
+[node name="IntegrityBar" type="ProgressBar" parent="PackagePanel/VBox" unique_id=587688963]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
@@ -86,7 +86,7 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_8qguk")
 value = 100.0
 show_percentage = false
 
-[node name="NetInfo" type="RichTextLabel" parent="." unique_id=493936848]
+[node name="NetInfo" type="RichTextLabel" parent="." unique_id=1680081614]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(460, 0)
@@ -101,7 +101,7 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 
-[node name="Connecting" type="Label" parent="." unique_id=1774188216]
+[node name="Connecting" type="Label" parent="." unique_id=1850561441]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 8
@@ -118,7 +118,7 @@ theme_override_constants/outline_size = 8
 text = "Conectando con el host…"
 horizontal_alignment = 1
 
-[node name="CarryHint" type="Label" parent="." unique_id=1546482069]
+[node name="CarryHint" type="Label" parent="." unique_id=1846624425]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 5
@@ -134,7 +134,55 @@ theme_override_constants/outline_size = 6
 text = "¡Pesa demasiado!"
 horizontal_alignment = 1
 
-[node name="ShoutWheel" type="Control" parent="." unique_id=1761900586]
+[node name="TimerLabel" type="Label" parent="." unique_id=1828178988]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 20.0
+offset_right = -24.0
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.06, 0.08, 1)
+theme_override_constants/outline_size = 8
+text = "⏱ 0:00"
+horizontal_alignment = 2
+
+[node name="TitleBanner" type="VBoxContainer" parent="." unique_id=1179481101]
+unique_name_in_owner = true
+visible = false
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.28
+anchor_right = 0.5
+anchor_bottom = 0.28
+offset_left = -500.0
+offset_right = 500.0
+mouse_filter = 2
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="TitleBanner" unique_id=2137963101]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.06, 0.08, 1)
+theme_override_constants/outline_size = 14
+text = "LA CIUDAD"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="TitleBanner" unique_id=1172167741]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1, 0.95, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.06, 0.08, 1)
+theme_override_constants/outline_size = 8
+text = "Tramo 1"
+horizontal_alignment = 1
+
+[node name="ShoutWheel" type="Control" parent="." unique_id=1032082806]
 unique_name_in_owner = true
 visible = false
 layout_mode = 3
@@ -145,7 +193,7 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 mouse_filter = 2
 
-[node name="Up" type="Label" parent="ShoutWheel" unique_id=723595821]
+[node name="Up" type="Label" parent="ShoutWheel" unique_id=102516401]
 layout_mode = 0
 offset_left = -130.0
 offset_top = -175.0
@@ -160,7 +208,7 @@ text = "¡SALTA!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Left" type="Label" parent="ShoutWheel" unique_id=1180454549]
+[node name="Left" type="Label" parent="ShoutWheel" unique_id=881904332]
 layout_mode = 0
 offset_left = -360.0
 offset_top = -25.0
@@ -175,7 +223,7 @@ text = "¡IZQUIERDA!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Right" type="Label" parent="ShoutWheel" unique_id=48179641]
+[node name="Right" type="Label" parent="ShoutWheel" unique_id=286742214]
 layout_mode = 0
 offset_left = 100.0
 offset_top = -25.0
@@ -190,7 +238,7 @@ text = "¡DERECHA!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Down" type="Label" parent="ShoutWheel" unique_id=137284341]
+[node name="Down" type="Label" parent="ShoutWheel" unique_id=1163047142]
 layout_mode = 0
 offset_left = -130.0
 offset_top = 125.0
@@ -205,7 +253,7 @@ text = "¡ESPERA!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="None" type="Label" parent="ShoutWheel" unique_id=2087112967]
+[node name="None" type="Label" parent="ShoutWheel" unique_id=280467370]
 layout_mode = 0
 offset_left = -130.0
 offset_top = -25.0

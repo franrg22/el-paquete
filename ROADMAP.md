@@ -232,18 +232,42 @@ el nivel de pruebas con la carretilla.
 
 **Objetivo:** un tramo jugable de principio a fin.
 
-- [ ] Escena `Level` base: punto de inicio, punto de entrega (`Area3D`) y zona de muerte
-- [ ] Primer nivel de **La Ciudad**: calle con coches abandonados, un puente roto, edificio que cae
-- [ ] Peligros reutilizables en `scenes/hazards/`:
-  - [ ] Suelo que se hunde tras pisarlo
-  - [ ] Escombros que caen del cielo (con sombra de aviso)
-  - [ ] Grieta que se abre
-  - [ ] Plataforma que se balancea
-- [ ] Temblores de cámara periódicos (el mundo colapsa)
-- [ ] Al meter el paquete en la zona de entrega: "¡Tramo completado!"
-- [ ] Temporizador del nivel (se usa para propinas en v8)
+- [x] Escena `Level` base: punto de inicio, punto de entrega (`Area3D`) y zona de muerte
+- [x] Primer nivel de **La Ciudad**: calle con coches abandonados, un puente roto, edificio que cae
+- [x] Peligros reutilizables en `scenes/hazards/`:
+  - [x] Suelo que se hunde tras pisarlo
+  - [x] Escombros que caen del cielo (con sombra de aviso)
+  - [x] Grieta que se abre
+  - [x] Plataforma que se balancea
+- [x] Temblores de cámara periódicos (el mundo colapsa)
+- [x] Al meter el paquete en la zona de entrega: "¡Tramo completado!"
+- [x] Temporizador del nivel (se usa para propinas en v8)
 
 **Hecho cuando:** 1-4 jugadores pueden completar el nivel o perder, y da gusto jugarlo.
+
+> ✅ **v6 completada (2026-12-01).** Resumen:
+> - **La Ciudad · Tramo 1** (`scenes/levels/city_01.tscn`, generado por `tools/build_city.gd`), ~180 m
+>   con giros y subidas (todo rampas: se puede hacer con la carretilla):
+>   1. *Calle de la Estación*: coches abandonados en zigzag, cascotes que caen de las fachadas y un
+>      autobús volcado que corta la calle → solo queda la acera, que se hunde si te paras.
+>   2. Giro a la derecha: *Cuesta del Mercado* (sube 8 m), con coches sin frenos que bajan por un
+>      carril y dos grietas que se abren de lado a lado.
+>   3. *Plaza Alta* con fuente y un barranco: al cruzarla, un edificio cruje, se marca en el suelo dónde
+>      cae y se desploma; tumbado hace de puente (aplasta a quien esté debajo).
+>   4. *Puente de Hierro* roto: se cruza en una plataforma que cuelga de una grúa y se balancea.
+>   5. *Callejones* que bajan en zigzag (más cascotes y una rejilla que se hunde).
+>   6. *Punto de Relevo*: el muelle de Envíos Rayo y la zona de entrega.
+> - Modelos nuevos en Blender (`tools/blender/build_city.py` → `assets/models/city/`): 8 edificios con
+>   tiendas y rótulos, edificio que cae, coches (y versiones destrozadas), furgoneta, autobús, camión,
+>   farolas, semáforos, bancos, quiosco, fuente, árboles, vallas, escombros, grúa, viga de puente, muelle…
+> - Peligros reutilizables en `scenes/hazards/` (base `Hazard`: reloj compartido por red + reinicio):
+>   suelo que se hunde, escombros con sombra de aviso, grieta, plataforma que se balancea, coche sin
+>   frenos y edificio que se derrumba. Lo decide el host; los clientes van sincronizados.
+> - Temblores periódicos (cámara + retumbo), reloj del tramo en el HUD, cartel con el nombre al empezar
+>   y pantalla de "¡Tramo completado!" (albarán con tiempo y estado del paquete).
+> - La carretilla recoloca la carga en el centro (en un tramo largo el paquete acababa resbalando).
+> - Tests: `tools/tests/test_city.tscn` (47 comprobaciones, con un bot que recorre el nivel entero de la
+>   salida a la entrega) + los anteriores + red (también en La Ciudad con `--city`), todo OK y sin avisos.
 
 ---
 

@@ -1,0 +1,182 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/street_crack.gd" id="1_18bjj"]
+[ext_resource type="Material" path="res://assets/materials/city/asfalto.tres" id="2_cv7ig"]
+[ext_resource type="Material" path="res://assets/materials/city/linea_blanca.tres" id="3_8s6g0"]
+[ext_resource type="Material" path="res://assets/materials/city/oscuridad.tres" id="4_vikt5"]
+[ext_resource type="Material" path="res://assets/materials/city/barranco.tres" id="5_13hsc"]
+[ext_resource type="Script" path="res://scripts/hazards/death_zone.gd" id="6_iwqtq"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/crack_warn.wav" id="7_0vddc"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/crack_open.wav" id="8_fjlum"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vgaop"]
+size = Vector3(12, 0.6, 1.48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3r5hn"]
+size = Vector3(12, 0.6, 1.48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_x5wfq"]
+size = Vector3(0.18, 0.02, 1.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_svtb3"]
+size = Vector3(12, 0.62, 0.08)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ngq0i"]
+size = Vector3(12, 0.6, 1.48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_by3hb"]
+size = Vector3(12, 0.6, 1.48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6f65f"]
+size = Vector3(0.18, 0.02, 1.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_og6l8"]
+size = Vector3(12, 0.62, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_n1e00"]
+size = Vector3(0.4, 7, 3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_v60sq"]
+size = Vector3(0.4, 7, 3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_al2cv"]
+size = Vector3(12, 0.3, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_eo5m5"]
+size = Vector3(12, 2, 3)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_6i5pg"]
+emission_shape = 3
+emission_box_extents = Vector3(6, 0.1, 0.4)
+direction = Vector3(0, 1, 0)
+spread = 60.0
+initial_velocity_min = 0.8
+initial_velocity_max = 3.0
+gravity = Vector3(0, -0.8, 0)
+damping_min = 1.0
+damping_max = 2.0
+scale_min = 0.8
+scale_max = 2.0
+color = Color(0.62, 0.57, 0.5, 0.55)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aqn6j"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="SphereMesh" id="SphereMesh_crgvv"]
+material = SubResource("StandardMaterial3D_aqn6j")
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_m2d17"]
+properties/0/path = NodePath(".:net_time")
+properties/0/spawn = false
+properties/0/replication_mode = 1
+
+[node name="StreetCrack" type="Node3D" unique_id=1284780715]
+script = ExtResource("1_18bjj")
+
+[node name="HingeA" type="AnimatableBody3D" parent="." unique_id=573612603]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.5)
+
+[node name="Collision" type="CollisionShape3D" parent="HingeA" unique_id=1528243543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0.76)
+shape = SubResource("BoxShape3D_vgaop")
+
+[node name="Mesh" type="MeshInstance3D" parent="HingeA" unique_id=485430413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0.76)
+material_override = ExtResource("2_cv7ig")
+mesh = SubResource("BoxMesh_3r5hn")
+
+[node name="Line" type="MeshInstance3D" parent="HingeA" unique_id=1938529958]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0.76)
+material_override = ExtResource("3_8s6g0")
+mesh = SubResource("BoxMesh_x5wfq")
+
+[node name="Edge" type="MeshInstance3D" parent="HingeA" unique_id=1547074865]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 1.45)
+material_override = ExtResource("4_vikt5")
+mesh = SubResource("BoxMesh_svtb3")
+
+[node name="HingeB" type="AnimatableBody3D" parent="." unique_id=1288306825]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5)
+
+[node name="Collision" type="CollisionShape3D" parent="HingeB" unique_id=1174251920]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, -0.76)
+shape = SubResource("BoxShape3D_ngq0i")
+
+[node name="Mesh" type="MeshInstance3D" parent="HingeB" unique_id=1562015925]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, -0.76)
+material_override = ExtResource("2_cv7ig")
+mesh = SubResource("BoxMesh_by3hb")
+
+[node name="Line" type="MeshInstance3D" parent="HingeB" unique_id=558703324]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, -0.76)
+material_override = ExtResource("3_8s6g0")
+mesh = SubResource("BoxMesh_6f65f")
+
+[node name="Edge" type="MeshInstance3D" parent="HingeB" unique_id=123272254]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, -1.45)
+material_override = ExtResource("4_vikt5")
+mesh = SubResource("BoxMesh_og6l8")
+
+[node name="Pit" type="Node3D" parent="." unique_id=2101916788]
+
+[node name="WallL" type="MeshInstance3D" parent="Pit" unique_id=1682054219]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, -3.8, 0)
+material_override = ExtResource("5_13hsc")
+mesh = SubResource("BoxMesh_n1e00")
+
+[node name="WallR" type="MeshInstance3D" parent="Pit" unique_id=768346371]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, -3.8, 0)
+material_override = ExtResource("5_13hsc")
+mesh = SubResource("BoxMesh_v60sq")
+
+[node name="Floor" type="MeshInstance3D" parent="Pit" unique_id=1402051272]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -7, 0)
+material_override = ExtResource("4_vikt5")
+mesh = SubResource("BoxMesh_al2cv")
+
+[node name="Glow" type="OmniLight3D" parent="Pit" unique_id=1697020065]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.5, 0)
+light_color = Color(1, 0.4, 0.12, 1)
+light_energy = 2.5
+omni_range = 7.0
+
+[node name="Death" type="Area3D" parent="." unique_id=554556814]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.5, 0)
+collision_layer = 0
+collision_mask = 14
+monitorable = false
+script = ExtResource("6_iwqtq")
+
+[node name="Shape" type="CollisionShape3D" parent="Death" unique_id=2129317762]
+shape = SubResource("BoxShape3D_eo5m5")
+
+[node name="Dust" type="GPUParticles3D" parent="." unique_id=267010919]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+cast_shadow = 0
+emitting = false
+amount = 30
+lifetime = 1.8
+visibility_aabb = AABB(-10, -2.1, -4.4, 20, 10.2, 8.8)
+process_material = SubResource("ParticleProcessMaterial_6i5pg")
+draw_pass_1 = SubResource("SphereMesh_crgvv")
+
+[node name="Audio" type="Node3D" parent="." unique_id=7543104]
+
+[node name="Warn" type="AudioStreamPlayer3D" parent="Audio" unique_id=515687957]
+stream = ExtResource("7_0vddc")
+unit_size = 16.0
+max_polyphony = 3
+
+[node name="Open" type="AudioStreamPlayer3D" parent="Audio" unique_id=799743361]
+stream = ExtResource("8_fjlum")
+volume_db = 2.0
+unit_size = 18.0
+max_polyphony = 3
+
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=1660842092]
+replication_interval = 0.25
+replication_config = SubResource("SceneReplicationConfig_m2d17")

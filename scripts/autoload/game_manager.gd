@@ -8,11 +8,14 @@ signal package_registered(package: Package)
 signal players_changed
 ## reason: "package_destroyed", "package_void" o "players_dead".
 signal defeat(reason: StringName)
+## v6: el paquete ha llegado al punto de entrega.
+signal victory(time: float, integrity: float)
 signal restarted
 
-enum State { PLAYING, DEFEAT }
+enum State { PLAYING, DEFEAT, VICTORY }
 
 const DEFEAT_SCREEN: String = "res://scenes/ui/defeat_screen.tscn"
+const VICTORY_SCREEN: String = "res://scenes/ui/victory_screen.tscn"
 
 ## Segundos entre la derrota y la pantalla de despido (para ver la explosión).
 @export var defeat_screen_delay: float = 1.8
@@ -25,6 +28,9 @@ var defeat_reason: StringName = &""
 var level: Node = null
 
 var _defeat_screen: Node = null
+## Resultado del último tramo completado (para la pantalla y, en la v8, las propinas).
+var last_time: float = 0.0
+var last_integrity: float = 0.0
 
 
 func _ready() -> void:
@@ -92,6 +98,32 @@ func _rpc_defeat(reason: StringName) -> void:
 	await get_tree().create_timer(defeat_screen_delay).timeout
 	if state == State.DEFEAT and _defeat_screen == null:
 		_show_defeat_screen(reason)
+
+
+## (Host) El paquete ha llegado: tramo completado para todos.
+func trigger_victory() -> void:
+	if state != State.PLAYING or not multiplayer.is_server():
+		return
+	var elapsed: float = level.get(&"elapsed") if is_instance_valid(level) and &"elapsed" in level else 0.0
+	var integrity: float = package.integrity if is_instance_valid(package) else 0.0
+	_rpc_victory.rpc(elapsed, integrity)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_victory(time: float, integrity: float) -> void:
+	if state != State.PLAYING:
+		return
+	state = State.VICTORY
+	last_time = time
+	last_integrity = integrity
+	victory.emit(time, integrity)
+	await get_tree().create_timer(1.2).timeout
+	if state == State.VICTORY and _defeat_screen == null:
+		_defeat_screen = (load(VICTORY_SCREEN) as PackedScene).instantiate()
+		get_tree().root.add_child(_defeat_screen)
+		_defeat_screen.call(&"setup", time, integrity)
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_tree().paused = true
 
 
 ## Cualquiera puede pedir reiniciar; lo hace el host para todos (en v7: volver al almacén).

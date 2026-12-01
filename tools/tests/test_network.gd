@@ -4,6 +4,7 @@ extends Node
 ## Uso (dos terminales, o dos procesos en segundo plano):
 ##   godot --headless res://tools/tests/test_network.tscn -- --role=host --port=7790
 ##   godot --headless res://tools/tests/test_network.tscn -- --role=client --port=7790
+## Con --city se juega en La Ciudad (nivel 1) en vez del nivel de pruebas.
 ## Con --expect=4 en el host y dos procesos más con --role=extra, prueba la partida llena
 ## (4 jugadores) y que el host quite bien a los que se van.
 ##
@@ -39,6 +40,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	get_tree().create_timer(90.0, true).timeout.connect(func() -> void: _finish("TIEMPO AGOTADO"))
+	NetworkManager.level_scene = NetworkManager.LEVEL_SCENE if "--city" in OS.get_cmdline_user_args() else NetworkManager.TEST_LEVEL_SCENE
 	if role == "host":
 		await _run_host()
 	elif role == "extra":
@@ -241,6 +243,11 @@ func _run_client() -> void:
 	_check("El paquete lo simula el host (aquí está congelado)", GameManager.package.freeze, "")
 
 	await _wait_msg("move")
+	if "--city" in OS.get_cmdline_user_args():
+		# En La Ciudad la salida es estrecha: nos vamos al cruce, que está despejado.
+		player.global_position = Vector3(-3.0, 0.0, -57.0)
+		player.reset_physics_interpolation()
+		await _seconds(0.3)
 	Input.action_press(&"move_right")
 	await _seconds(1.5)
 	Input.action_release(&"move_right")

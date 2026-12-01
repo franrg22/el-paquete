@@ -1,0 +1,211 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/sinking_floor.gd" id="1_ffuau"]
+[ext_resource type="PackedScene" path="res://assets/models/city/losa.glb" id="2_yftmy"]
+[ext_resource type="Material" path="res://assets/materials/city/barranco.tres" id="3_aiilp"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/tile_crack.wav" id="4_apvny"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/tile_fall.wav" id="5_833wb"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tmd31"]
+size = Vector3(1.98, 0.3, 1.98)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_a8qtn"]
+size = Vector3(1.9, 1.2, 1.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vsoue"]
+size = Vector3(1.98, 0.3, 1.98)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lfq73"]
+size = Vector3(1.9, 1.2, 1.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_djwqn"]
+size = Vector3(1.98, 0.3, 1.98)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bfc38"]
+size = Vector3(1.9, 1.2, 1.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xd0kq"]
+size = Vector3(1.98, 0.3, 1.98)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_i06ag"]
+size = Vector3(1.9, 1.2, 1.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4rvam"]
+size = Vector3(1.98, 0.3, 1.98)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_f2yrd"]
+size = Vector3(1.9, 1.2, 1.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mrs3r"]
+size = Vector3(1.98, 0.3, 1.98)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qcfxf"]
+size = Vector3(1.9, 1.2, 1.9)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6dukp"]
+size = Vector3(0.3, 6, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ujg3c"]
+size = Vector3(0.3, 6, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_iqrq5"]
+size = Vector3(6, 6, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0n17h"]
+size = Vector3(6, 6, 0.3)
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_odoni"]
+properties/0/path = NodePath(".:net_time")
+properties/0/spawn = false
+properties/0/replication_mode = 1
+
+[node name="SinkingFloor" type="Node3D" unique_id=257881638]
+script = ExtResource("1_ffuau")
+
+[node name="Tiles" type="Node3D" parent="." unique_id=915582331]
+
+[node name="Tile0_0" type="AnimatableBody3D" parent="Tiles" unique_id=1279392465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -1)
+
+[node name="Collision" type="CollisionShape3D" parent="Tiles/Tile0_0" unique_id=1382921076]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_tmd31")
+
+[node name="Model" type="Node3D" parent="Tiles/Tile0_0" unique_id=255984310 instance=ExtResource("2_yftmy")]
+
+[node name="Sensor" type="Area3D" parent="Tiles/Tile0_0" unique_id=228245826]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+collision_layer = 0
+collision_mask = 14
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="Tiles/Tile0_0/Sensor" unique_id=1963484655]
+shape = SubResource("BoxShape3D_a8qtn")
+
+[node name="Tile0_1" type="AnimatableBody3D" parent="Tiles" unique_id=2145928918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 1)
+
+[node name="Collision" type="CollisionShape3D" parent="Tiles/Tile0_1" unique_id=1526556311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_vsoue")
+
+[node name="Model" type="Node3D" parent="Tiles/Tile0_1" unique_id=467903754 instance=ExtResource("2_yftmy")]
+
+[node name="Sensor" type="Area3D" parent="Tiles/Tile0_1" unique_id=903599552]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+collision_layer = 0
+collision_mask = 14
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="Tiles/Tile0_1/Sensor" unique_id=174595791]
+shape = SubResource("BoxShape3D_lfq73")
+
+[node name="Tile1_0" type="AnimatableBody3D" parent="Tiles" unique_id=1640811228]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+
+[node name="Collision" type="CollisionShape3D" parent="Tiles/Tile1_0" unique_id=732407567]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_djwqn")
+
+[node name="Model" type="Node3D" parent="Tiles/Tile1_0" unique_id=1326637810 instance=ExtResource("2_yftmy")]
+
+[node name="Sensor" type="Area3D" parent="Tiles/Tile1_0" unique_id=1790296883]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+collision_layer = 0
+collision_mask = 14
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="Tiles/Tile1_0/Sensor" unique_id=1792027578]
+shape = SubResource("BoxShape3D_bfc38")
+
+[node name="Tile1_1" type="AnimatableBody3D" parent="Tiles" unique_id=827478882]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+
+[node name="Collision" type="CollisionShape3D" parent="Tiles/Tile1_1" unique_id=1977490977]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_xd0kq")
+
+[node name="Model" type="Node3D" parent="Tiles/Tile1_1" unique_id=717458589 instance=ExtResource("2_yftmy")]
+
+[node name="Sensor" type="Area3D" parent="Tiles/Tile1_1" unique_id=894893954]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+collision_layer = 0
+collision_mask = 14
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="Tiles/Tile1_1/Sensor" unique_id=1301111625]
+shape = SubResource("BoxShape3D_i06ag")
+
+[node name="Tile2_0" type="AnimatableBody3D" parent="Tiles" unique_id=1691517586]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -1)
+
+[node name="Collision" type="CollisionShape3D" parent="Tiles/Tile2_0" unique_id=1302421923]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_4rvam")
+
+[node name="Model" type="Node3D" parent="Tiles/Tile2_0" unique_id=2023973111 instance=ExtResource("2_yftmy")]
+
+[node name="Sensor" type="Area3D" parent="Tiles/Tile2_0" unique_id=840096496]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+collision_layer = 0
+collision_mask = 14
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="Tiles/Tile2_0/Sensor" unique_id=1256495695]
+shape = SubResource("BoxShape3D_f2yrd")
+
+[node name="Tile2_1" type="AnimatableBody3D" parent="Tiles" unique_id=1549996969]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 1)
+
+[node name="Collision" type="CollisionShape3D" parent="Tiles/Tile2_1" unique_id=794367476]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_mrs3r")
+
+[node name="Model" type="Node3D" parent="Tiles/Tile2_1" unique_id=86273515 instance=ExtResource("2_yftmy")]
+
+[node name="Sensor" type="Area3D" parent="Tiles/Tile2_1" unique_id=248360031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+collision_layer = 0
+collision_mask = 14
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="Tiles/Tile2_1/Sensor" unique_id=601978708]
+shape = SubResource("BoxShape3D_qcfxf")
+
+[node name="Pit" type="Node3D" parent="." unique_id=1975772349]
+
+[node name="WallL" type="MeshInstance3D" parent="Pit" unique_id=324711050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.15, -3.3, 0)
+material_override = ExtResource("3_aiilp")
+mesh = SubResource("BoxMesh_6dukp")
+
+[node name="WallR" type="MeshInstance3D" parent="Pit" unique_id=1401577106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.15, -3.3, 0)
+material_override = ExtResource("3_aiilp")
+mesh = SubResource("BoxMesh_ujg3c")
+
+[node name="WallF" type="MeshInstance3D" parent="Pit" unique_id=509821118]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3.3, -2.15)
+material_override = ExtResource("3_aiilp")
+mesh = SubResource("BoxMesh_iqrq5")
+
+[node name="WallB" type="MeshInstance3D" parent="Pit" unique_id=2058452422]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3.3, 2.15)
+material_override = ExtResource("3_aiilp")
+mesh = SubResource("BoxMesh_0n17h")
+
+[node name="Audio" type="Node3D" parent="." unique_id=2035434593]
+
+[node name="Crack" type="AudioStreamPlayer3D" parent="Audio" unique_id=1164078078]
+stream = ExtResource("4_apvny")
+unit_size = 12.0
+max_polyphony = 3
+
+[node name="Fall" type="AudioStreamPlayer3D" parent="Audio" unique_id=77755309]
+stream = ExtResource("5_833wb")
+unit_size = 12.0
+max_polyphony = 3
+
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=2108623234]
+replication_interval = 0.25
+replication_config = SubResource("SceneReplicationConfig_odoni")

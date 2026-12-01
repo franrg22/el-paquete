@@ -198,6 +198,116 @@ def shout() -> np.ndarray:
     return voice * env(n, 0.015, 0.16)
 
 
+def rumble(seconds: float = 3.0) -> np.ndarray:
+    """Temblor de tierra: ruido muy grave que sube y baja."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    deep = lowpass(lowpass(rng.uniform(-1, 1, n), 120), 90)
+    swell = np.sin(np.pi * t / t[-1]) ** 0.8 * (1 + 0.3 * np.sin(2 * np.pi * 3 * t))
+    grit = lowpass(rng.uniform(-1, 1, n) * (rng.uniform(0, 1, n) > 0.97), 1200) * 0.3
+    return (deep * 3.0 + grit) * swell
+
+
+def stone_crack() -> np.ndarray:
+    """Crujido de piedra/hormigón que se agrieta."""
+    n = int(0.45 * SR)
+    pops = (rng.uniform(0, 1, n) > 0.985).astype(float) * rng.uniform(-1, 1, n)
+    out = bandpass(pops, 300, 4000) * env(n, 0.002, 0.18)
+    t = np.arange(n) / SR
+    return out * 3 + np.sin(2 * np.pi * 70 * t) * env(n, 0.001, 0.05) * 0.5
+
+
+def crumble(seconds: float = 1.2, low: float = 1500) -> np.ndarray:
+    """Algo que se desmorona: ruido grave + chasquidos que se apagan."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    body = lowpass(rng.uniform(-1, 1, n), low) * env(n, 0.01, seconds * 0.35)
+    bits = highpass(rng.uniform(-1, 1, n) * (rng.uniform(0, 1, n) > 0.97), 1500) * env(n, 0.05, seconds * 0.4)
+    thump = np.sin(2 * np.pi * 55 * t * (1 - 0.3 * t / t[-1])) * env(n, 0.002, 0.15)
+    return body + 0.6 * bits + thump
+
+
+def whistle() -> np.ndarray:
+    """Silbido de algo que cae (tono que baja)."""
+    n = int(1.3 * SR)
+    t = np.arange(n) / SR
+    f = 1500 * np.exp(-t * 0.9) + 300
+    tone = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    air = bandpass(rng.uniform(-1, 1, n), 800, 3000) * 0.3
+    return (tone * 0.5 + air) * np.clip(t / 0.3, 0, 1) * np.clip((t[-1] - t) / 0.05, 0, 1)
+
+
+def horn() -> np.ndarray:
+    """Claxon de coche: dos notas a la vez, cuadradas y filtradas."""
+    n = int(0.7 * SR)
+    t = np.arange(n) / SR
+    wave = np.sign(np.sin(2 * np.pi * 400 * t)) + np.sign(np.sin(2 * np.pi * 500 * t))
+    return lowpass(wave, 2500) * env(n, 0.01, 2.0) * np.clip((t[-1] - t) / 0.04, 0, 1)
+
+
+def engine() -> np.ndarray:
+    """Motor revolucionado (el coche desbocado)."""
+    n = int(5.0 * SR)
+    t = np.arange(n) / SR
+    f = 55 + 25 * t / t[-1]
+    phase = 2 * np.pi * np.cumsum(f) / SR
+    saw = sum(np.sin(h * phase) / h for h in range(1, 10))
+    rough = lowpass(rng.uniform(-1, 1, n), 600) * 0.4
+    return lowpass(saw + rough, 1200) * np.clip(t / 0.2, 0, 1)
+
+
+def metal_crash() -> np.ndarray:
+    """Choque de coche: golpe metálico con resonancias."""
+    n = int(1.5 * SR)
+    t = np.arange(n) / SR
+    hit = lowpass(rng.uniform(-1, 1, n), 4000) * env(n, 0.001, 0.12)
+    rings = sum(np.sin(2 * np.pi * f * t) * env(n, 0.001, d) for f, d in [(320, 0.5), (470, 0.4), (910, 0.25), (1340, 0.2)])
+    glass = highpass(rng.uniform(-1, 1, n) * (rng.uniform(0, 1, n) > 0.9), 3000) * env(n, 0.05, 0.3)
+    return hit * 1.5 + rings * 0.35 + glass * 0.6
+
+
+def creak(seconds: float = 2.5, base: float = 90) -> np.ndarray:
+    """Crujido largo de estructura (edificio, cadenas)."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    f = base * (1 + 0.25 * np.sin(2 * np.pi * 0.7 * t) + 0.1 * rng.uniform(-1, 1, n).cumsum() / np.sqrt(n))
+    phase = 2 * np.pi * np.cumsum(f) / SR
+    grain = (np.sin(phase) > 0.6).astype(float) * 2 - 1
+    out = bandpass(grain, base * 0.8, base * 20) * np.sin(np.pi * t / t[-1])
+    return out
+
+
+def fanfare() -> np.ndarray:
+    """Fanfarria de "¡tramo completado!": arpegio de metales hacia arriba."""
+    notes = [(392.0, 0.16), (523.3, 0.16), (659.3, 0.16), (784.0, 0.5), (659.3, 0.14), (784.0, 0.9)]
+    out = []
+    for f, dur in notes:
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        vib = 1 + 0.006 * np.sin(2 * np.pi * 5.5 * t) * (t > 0.2)
+        phase = 2 * np.pi * np.cumsum(f * vib) / SR
+        brass = sum(np.sin(h * phase) / (h ** 0.9) for h in range(1, 12))
+        brass = lowpass(brass, 2600) * env(n, 0.02, dur * 1.2)
+        out.append(brass)
+    return np.concatenate(out)
+
+
+def ambience(seconds: float = 24.0) -> np.ndarray:
+    """Ambiente de ciudad en ruinas: viento, rumor lejano y sirenas a lo lejos."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    wind = bandpass(rng.uniform(-1, 1, n), 120, 900) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 7.0) ** 2)
+    far = lowpass(rng.uniform(-1, 1, n), 80) * 2.0
+    siren_f = 650 + 220 * np.sin(2 * np.pi * t / 3.2)
+    siren = np.sin(2 * np.pi * np.cumsum(siren_f) / SR) * 0.08
+    siren *= np.clip(np.sin(np.pi * (t - 6) / 10), 0, 1)
+    out = wind + far + siren
+    fade = int(0.5 * SR)  # bucle sin chasquido
+    out[:fade] *= np.linspace(0, 1, fade)
+    out[-fade:] *= np.linspace(1, 0, fade)
+    return out
+
+
 if __name__ == "__main__":
     for k in range(4):
         save(f"footstep_{k + 1:02d}.wav", footstep(k), 0.7)
@@ -214,3 +324,18 @@ if __name__ == "__main__":
     save("fall_scream.wav", scream(), 0.7)
     save("sad_trombone.wav", sad_trombone(), 0.75)
     save("shout.wav", shout(), 0.7)
+    save("rumble.wav", rumble(), 0.8)
+    save("tile_crack.wav", stone_crack(), 0.7)
+    save("tile_fall.wav", crumble(1.0, 1800), 0.8)
+    save("debris_whistle.wav", whistle(), 0.35)
+    save("debris_impact.wav", crumble(1.2, 1200), 0.95)
+    save("crack_warn.wav", np.concatenate([stone_crack(), stone_crack(), rumble(1.0) * 0.5]), 0.75)
+    save("crack_open.wav", crumble(1.6, 900), 0.95)
+    save("chain_creak.wav", creak(0.8, 180), 0.5)
+    save("car_horn.wav", horn(), 0.6)
+    save("car_engine.wav", engine(), 0.55)
+    save("car_crash.wav", metal_crash(), 0.9)
+    save("building_creak.wav", creak(3.2, 60), 0.85)
+    save("building_crash.wav", crumble(3.5, 700), 1.0)
+    save("fanfare.wav", fanfare(), 0.75)
+    save("ambience_city.wav", ambience(), 0.5)

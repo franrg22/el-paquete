@@ -20,6 +20,9 @@ extends Carryable
 @export_group("Carga")
 ## Aceleración máxima con la que la carga sigue a la carretilla (m/s²). Si te pasas, se cae.
 @export var cargo_grip_acceleration: float = 14.0
+## Muelle que devuelve la carga al centro de la plataforma (1/s²): como si tuviera topes.
+## (v6: en un nivel largo, sin esto el paquete acababa resbalando de lado.)
+@export var cargo_centering: float = 60.0
 ## Altura de la plataforma sobre el origen (para saber qué va encima).
 @export var platform_height: float = 0.26
 
@@ -60,7 +63,9 @@ func _carry_cargo(delta: float) -> void:
 			continue # No está encima (está al lado o debajo).
 		var relative: Vector3 = linear_velocity - cargo.linear_velocity
 		relative -= global_basis.y * relative.dot(global_basis.y)
-		var accel: Vector3 = (relative / maxf(delta, 0.001)).limit_length(cargo_grip_acceleration)
+		var offset: Vector3 = cargo.global_position - global_position
+		offset -= global_basis.y * offset.dot(global_basis.y)
+		var accel: Vector3 = (relative / maxf(delta, 0.001) - offset * cargo_centering).limit_length(cargo_grip_acceleration)
 		cargo.apply_central_force(accel * cargo.mass)
 		apply_central_force(-accel * cargo.mass * 0.5)
 
